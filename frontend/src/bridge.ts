@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bridgeUrls } from './bridgeUrls';
+import { captureSessionChanged } from './bridgeSession';
 
 const urls = bridgeUrls(location.origin, import.meta.env.DEV, import.meta.env.VITE_BACKEND_ORIGIN);
 
@@ -62,7 +63,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function useBridge(
   onChunk: (chunk: Uint8Array) => void,
-  onReset: () => void,
+  onReset: (reason?: string) => void,
 ) {
   const [status, setStatus] = useState(initialStatus);
   const [online, setOnline] = useState(false);
@@ -125,12 +126,7 @@ export function useBridge(
         try {
           const next = JSON.parse(event.data) as BridgeStatus;
           if (next.type !== "status") return;
-          if (
-            !previous ||
-            next.sessionId !== previous.sessionId ||
-            next.droppedBytes !== previous.droppedBytes ||
-            (previous.state === "connected" && next.state !== "connected")
-          )
+          if (captureSessionChanged(previous, next))
             callback.current.onReset();
           previous = next;
           setStatus(next);
@@ -141,17 +137,20 @@ export function useBridge(
         }
       };
       socket.onerror = () => socket?.close();
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         if (disposed) return;
         setChecking(false);
         setOnline(false);
-        callback.current.onReset();
+        const reason = event.code === 1013
+          ? 'This browser could not keep up with the capture stream. Reconnecting; measurement stopped.'
+          : 'Browser streaming connection lost. Reconnecting; measurement stopped.';
+        callback.current.onReset(reason);
         previous = null;
         setStatus((s) => ({
           ...s,
           state: "disconnected",
           port: "",
-          message: "Local bridge offline. Retrying automatically…",
+          message: reason,
         }));
         timer = setTimeout(connect, Math.min(500 * 2 ** attempt++, 8000));
       };

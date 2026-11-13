@@ -18,9 +18,11 @@ Then open **http://localhost:5161**, or `http://<this-PC-LAN-IP>:5161` from anot
 device. Vite provides hot reload; the browser connects directly to the same
 hostname on backend port **18787**, without a Vite API proxy. Both servers listen
 on all interfaces, and Go accepts all HTTP and WebSocket origins for this trusted-LAN
-setup. Use Ctrl+C to stop both servers. Browser audio output selection requires a
-secure context (localhost or HTTPS); remote plain HTTP can view captures but may
-not support output-device setup.
+setup. Use Ctrl+C to stop both servers. When `AudioContext.setSinkId` is unavailable,
+the generator and measurements use the browser device's system default output,
+without microphone permission. Browsers with routing support retain named-device
+selection. Playback always requires a user action; failed named routes never
+silently switch to default. Remote browsers play audio on their own device.
 Audio output requires pressing Start. PC loopback monitors a named Windows
 playback device without MCU hardware and is separate from live CDC input. Select Device in the analyzer to
 view real PCM1808 samples. The firmware now streams stereo 24-bit PCM over CDC.
@@ -61,6 +63,10 @@ pink noise has equal power per octave. The periodic noise buffer contains only
 frequencies in the selected band, below the playback Nyquist limit, and is
 normalized to the selected sample peak level. Changing its color or band replaces
 the loop with a short audio fade; changing level or mute reuses the current loop.
+Generator playback can select Left, Right, or Both (the same signal and level in
+each channel). Channel selection persists and changes without restarting the
+source. Tones have a logarithmic 20 Hz–20 kHz frequency slider; arrow keys adjust
+by 100 Hz, Shift by 1 Hz, and Alt by 500 Hz. Frequency also persists.
 Click the CDC status in the title bar for connection settings and capture counters.
 Connection details stay open automatically while CDC is disconnected or the bridge is offline.
 On refresh, the title bar shows Checking connection until the first bridge status

@@ -34,9 +34,11 @@ the configured baud rate (usually advisory for native USB CDC).
 
 No device is needed to run the bridge. Missing/unplugged/busy ports are reported
 to the UI and retried with 0.5–5 second backoff. Each connection has a new session
-ID. A browser must reset its partial decoder on session/disconnect/reconnect or
-drop-counter changes. Per-browser queues are bounded; slow consumers are closed
-and dropped bytes counted rather than stalling the device read loop. The backend
+ID. A browser resets its partial decoder on its own disconnect/reconnect or a CDC
+session change. The dropped-byte counter is aggregate across clients and does not
+reset other browsers. Per-browser queues hold up to 256 raw-read events; outgoing
+bytes are batched up to 16 KiB or 20 ms to reduce browser/Wi-Fi overhead. Slow
+consumers are closed and dropped bytes counted rather than stalling CDC. The backend
 retains no recording. See `../docs/protocol.md` for the shared wire/API contract.
 
 The server defaults to `:18787` (all interfaces) and accepts all HTTP/WS origins

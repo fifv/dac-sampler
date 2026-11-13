@@ -133,39 +133,13 @@ func (a *API) webSocket(w http.ResponseWriter, r *http.Request) {
 	ctx := conn.CloseRead(r.Context())
 	s := a.manager.Subscribe()
 	defer a.manager.Unsubscribe(s)
-	var previous Status
 	write := func(kind websocket.MessageType, data []byte) error {
 		writeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		defer cancel()
 		return conn.Write(writeCtx, kind, data)
 	}
-	for {
-		select {
-		case <-s.done:
-			_ = conn.Close(websocket.StatusTryAgainLater, "Slow consumer; reconnect to resume")
-			return
-		default:
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-s.done:
-			_ = conn.Close(websocket.StatusTryAgainLater, "Slow consumer; reconnect to resume")
-			return
-		case e := <-s.queue:
-			if len(e.data) == 0 || e.status.State != previous.State || e.status.SessionID != previous.SessionID || e.status.DroppedBytes != previous.DroppedBytes {
-				b, _ := json.Marshal(e.status)
-				if write(websocket.MessageText, b) != nil {
-					return
-				}
-				previous = e.status
-			}
-			if len(e.data) > 0 {
-				if write(websocket.MessageBinary, e.data) != nil {
-					return
-				}
-			}
-		}
+	if errors.Is(forwardStream(ctx, s, write), errSlowConsumer) {
+		_ = conn.Close(websocket.StatusTryAgainLater, "Stream client could not keep up; reconnect to resume")
 	}
 }
 func (a *API) staticHandler() http.Handler {

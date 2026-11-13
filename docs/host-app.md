@@ -12,7 +12,7 @@ bytes. MCU streaming is implemented and hardware-checked; see `firmware.md`.
   samples as float32. It does not calculate audio metrics or resample audio.
 - `frontend/`: reconnect to the bridge, decode sample packets, retain a bounded
   analysis window, draw waveform/spectrum, calculate digital levels, and generate
-  audio through an explicitly selected named output endpoint.
+  audio through a named output endpoint, or system default when routing is unavailable.
 - `docs/protocol.md`: shared byte-format and HTTP/WebSocket contract, implemented
   by the current MCU. Protocol changes must update both ends together.
 
@@ -54,12 +54,14 @@ Audio playback always requires an explicit Start action and never resumes just
 because a page was refreshed. Start at a modest output level and use Stop/Mute
 before changing physical connections.
 
-The generator requires a named output endpoint; default/communications aliases
-are excluded. Select `Headphones (2- Realtek(R) Audio)` for the current PC-to-ADC
-connection while music uses the JC DAC. The selected endpoint persists, but
-playback never resumes automatically. Start verifies the endpoint and routes the
-AudioContext before creating a sound source. A missing endpoint, failed route,
-or unsupported `AudioContext.setSinkId` disables playback without default fallback.
+Routing capability is detected from `AudioContext.prototype.setSinkId`, without
+browser/OS sniffing. When supported, the generator requires a named output;
+default/communications aliases are excluded, and Start verifies the endpoint
+before creating a sound source. Missing endpoints or failed routing remain errors.
+When routing is unavailable, generator and measurement playback use system default
+on the browser device, without discovery or microphone permission. The OS controls
+that route. The saved named endpoint is retained for browsers with routing support.
+Playback never resumes automatically.
 
 If device names are hidden, use Choose output where the browser supports it, or
 Allow device discovery. The latter explicitly requests browser microphone

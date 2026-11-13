@@ -33,7 +33,7 @@ class Context extends EventTarget {
   static routeError: Error | null = null;
   static routeMismatch = false;
   static delayRoute = false;
-  state = 'suspended'; sampleRate = 48000; currentTime = 5; destination = {};
+  state = 'suspended'; sampleRate = 48000; currentTime = 5; destination = { maxChannelCount: 2, channelCount: 2 };
   sinkId = ''; routeCalls: string[] = []; routeResolves: (() => void)[] = []; resumeCount = 0;
   gains: Gain[] = []; oscillators: Oscillator[] = []; buffers: BufferSource[] = [];
   mergers: Node[] = [];
@@ -68,6 +68,29 @@ test('construction and preference updates do not start audio', () => {
   const engine = new AudioGenerator(); engine.update(settings);
   assert.equal(Context.all.length, before);
   assert.equal(engine.state, 'closed');
+});
+
+test('browsers without routing play tones and noise on default output without device permission', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(Context.prototype, 'setSinkId')!;
+  Object.defineProperty(Context.prototype, 'setSinkId', { value: undefined, configurable: true });
+  const engine = new AudioGenerator();
+  try {
+    await engine.start(settings, 'default');
+    const context = Context.all.at(-1)!;
+    assert.equal(context.resumeCount, 1);
+    assert.deepEqual(context.routeCalls, []);
+    assert.equal(context.oscillators[0].started, true);
+    engine.update({ ...settings, wave: 'noise', noiseColor: 'pink' });
+    assert.equal(context.buffers[0].started, true);
+    engine.update({ ...settings, wave: 'noise', muted: true });
+    assert.equal(context.gains[0].gain.value, 0);
+    await engine.stop(true);
+    assert.equal(context.state, 'closed');
+    await assert.rejects(engine.start(settings, headphones), /cannot route/);
+  } finally {
+    await engine.stop(true);
+    Object.defineProperty(Context.prototype, 'setSinkId', descriptor);
+  }
 });
 
 test('noise color and band changes rebuild the loop; level and mute reuse it', async () => {
@@ -107,6 +130,39 @@ test('separation output drives exactly one discrete stereo input and switches wi
   await engine.stop(true); assert.equal(context.state, 'closed');
 });
 
+test('generator switches both/left/right without restarting or changing per-channel level', async () => {
+  const engine = new AudioGenerator();
+  const noise = { ...settings, wave: 'noise' as const, outputChannel: 'both' as const };
+  await engine.start(noise, headphones);
+  const context = Context.all.at(-1)!;
+  for (const [channel, left, right] of [['both', 1, 1], ['left', 1, 0], ['right', 0, 1], ['both', 1, 1]] as const) {
+    engine.update({ ...noise, outputChannel: channel });
+    assert.equal(context.gains[1].gain.value, left);
+    assert.equal(context.gains[2].gain.value, right);
+    assert.equal(context.gains[0].gain.value, 10 ** (settings.level / 20));
+    assert.equal(context.buffers.length, 1);
+    assert.equal(context.buffers[0].stopped.length, 0);
+  }
+  await engine.stop(true);
+});
+
+test('mono outputs allow Both but cannot promise isolated Left or Right', async () => {
+  class MonoContext extends Context { constructor() { super(); this.destination.maxChannelCount = 1; } }
+  Object.defineProperty(globalThis, 'AudioContext', { value: MonoContext, configurable: true });
+  const engine = new AudioGenerator();
+  try {
+    await engine.start({ ...settings, outputChannel: 'both' }, headphones);
+    assert.equal(Context.all.at(-1)!.mergers.length, 0);
+    assert.throws(() => engine.update({ ...settings, outputChannel: 'left' }), /stereo output/);
+    await engine.stop(true);
+    await assert.rejects(engine.start({ ...settings, outputChannel: 'right' }, headphones), /stereo output/);
+    assert.equal(Context.all.at(-1)!.state, 'closed');
+  } finally {
+    await engine.stop(true);
+    Object.defineProperty(globalThis, 'AudioContext', { value: Context, configurable: true });
+  }
+});
+
 test('explicit start uses requested output gain; mute and shape updates keep one active source', async () => {
   Context.delayResume = false;
   const engine = new AudioGenerator(); await engine.start(settings, headphones);
@@ -124,7 +180,7 @@ test('explicit start uses requested output gain; mute and shape updates keep one
   assert.equal(context.buffers.length, 1);
   assert.equal(context.buffers[0].loop, true);
   assert.equal(context.buffers[0].started, true);
-  assert.ok(context.gains[1].gain.ramps.includes(0), 'old shape fades down before disposal');
+  assert.ok(context.gains[3].gain.ramps.includes(0), 'old shape fades down before disposal');
   await engine.stop(); assert.equal(context.state, 'closed'); assert.equal(engine.state, 'closed');
 });
 

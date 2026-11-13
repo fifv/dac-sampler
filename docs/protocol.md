@@ -34,8 +34,11 @@ port:string,message:string,sessionId:number,bytesReceived:number,droppedBytes:nu
 clients:number}. Counters describe backend runtime; sessionId increases on each
 successful serial open. Any browser connection restart, disconnect or session
 change invalidates the browser's partial packet and analysis history.
-Bounded per-client queues must report any skipped serial bytes in droppedBytes;
-the browser invalidates partial packet/history when that counter increases.
+`droppedBytes` aggregates delivery loss across all browsers; a change must not
+invalidate a healthy browser's capture. A slow consumer is disconnected and resets
+its own history on reconnect. Each client has a bounded 256-event queue. Raw bytes
+are coalesced into WebSocket frames of up to 16 KiB with a 20 ms flush timer;
+session/status boundaries flush pending bytes first. This adds no DSP or resampling.
 Reconnect uses bounded backoff and regular re-enumeration, without busy loops.
 
 ## MCU sample packets / frontend decoder

@@ -6,10 +6,10 @@ export interface GeneratorSettings extends Partial<NoiseSettings> {
   frequency: number;
   level: number;
   muted: boolean;
-  outputChannel?: 'left' | 'right';
+  outputChannel?: 'left' | 'right' | 'both';
   polarity?: 1 | -1;
 }
-import { isExplicitOutputId } from './outputDevices';
+import { isPlaybackOutputId } from './outputDevices';
 export class AudioGenerator {
   private context: AudioContext | null = null;
   private gain: GainNode | null = null;
@@ -29,28 +29,29 @@ export class AudioGenerator {
   }
 
   async start(settings: GeneratorSettings, sinkId: string) {
-    if (!isExplicitOutputId(sinkId)) throw new Error('Select a named audio output before starting.');
-    if (this.context && Boolean(settings.outputChannel) !== Boolean(this.stereoGains)) await this.stop(true);
+    if (!isPlaybackOutputId(sinkId)) throw new Error('Select a named audio output before starting.');
     if (this.context && this.sinkId && this.sinkId !== sinkId) await this.stop(true);
     const generation = ++this.generation;
     if (!this.context || this.context.state === "closed")
       this.context = new AudioContext();
     const context = this.context as AudioContext & { setSinkId?: (id: string) => Promise<void>; sinkId?: unknown };
     try {
-      if (settings.outputChannel && context.destination.maxChannelCount < 2) throw new Error('A stereo output is required for separation measurement.');
-      if (typeof context.setSinkId !== 'function') throw new Error('This browser cannot route Web Audio to a selected output. Use a browser with AudioContext.setSinkId support.');
-      // No audio source exists until routing succeeds. Never fall back to default.
-      await context.setSinkId(sinkId);
+      if (settings.outputChannel && settings.outputChannel !== 'both' && context.destination.maxChannelCount < 2) throw new Error('A stereo output is required to select Left or Right.');
+      const useDefault = sinkId === 'default';
+      if (!useDefault && typeof context.setSinkId !== 'function') throw new Error('This browser cannot route Web Audio to a selected output.');
+      // Unsupported browsers explicitly use their current system output.
+      // Named-route failures never fall back to a different device.
+      if (!useDefault) await context.setSinkId!(sinkId);
       if (generation !== this.generation || context !== this.context) return;
-      if (context.sinkId !== sinkId) throw new Error('The browser did not confirm the selected output. Playback remains stopped.');
+      if (!useDefault && context.sinkId !== sinkId) throw new Error('The browser did not confirm the selected output. Playback remains stopped.');
       this.sinkId = sinkId;
       context.addEventListener('sinkchange', () => {
-        if (context !== this.context || context.sinkId === this.sinkId) return;
+        if (useDefault || context !== this.context || context.sinkId === this.sinkId) return;
         this.outputUnavailable('Audio output route changed. Select the headphone output again.');
       });
       await context.resume();
       if (generation !== this.generation || context !== this.context) return;
-      if (context.sinkId !== sinkId) throw new Error('Audio output changed before playback started.');
+      if (!useDefault && context.sinkId !== sinkId) throw new Error('Audio output changed before playback started.');
     } catch (error) {
       if (generation === this.generation && context === this.context) await this.stop(true);
       throw error;
@@ -58,7 +59,8 @@ export class AudioGenerator {
     if (!this.gain) {
       this.gain = this.context.createGain();
       this.gain.gain.value = 0;
-      if (settings.outputChannel) {
+      if (context.destination.maxChannelCount >= 2) {
+        context.destination.channelCount = 2;
         const merger = this.context.createChannelMerger(2);
         const left = this.context.createGain(), right = this.context.createGain();
         left.gain.value = 0; right.gain.value = 0;
@@ -74,9 +76,13 @@ export class AudioGenerator {
   update(settings: GeneratorSettings) {
     const context = this.context;
     if (!context || !this.gain) return;
+    if (!this.stereoGains && settings.outputChannel && settings.outputChannel !== 'both')
+      throw new Error('A stereo output is required to select Left or Right.');
     if (this.stereoGains) this.stereoGains.forEach((node, index) => {
+      const enabled = !settings.outputChannel || settings.outputChannel === 'both' || settings.outputChannel === (index === 0 ? 'left' : 'right');
+      if (node.gain.value === Number(enabled)) return;
       node.gain.cancelScheduledValues(context.currentTime);
-      node.gain.setValueAtTime(settings.outputChannel === (index === 0 ? 'left' : 'right') ? 1 : 0, context.currentTime);
+      node.gain.setTargetAtTime(Number(enabled), context.currentTime, 0.005);
     });
     const noise = restoreNoise(settings);
     const noiseKey = `${noise.noiseColor}:${noise.noiseLowHz}:${noise.noiseHighHz}`;

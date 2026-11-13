@@ -16,7 +16,7 @@ import { Plot } from "./Plot";
 import { WaveformPlot } from './WaveformPlot';
 import { GRAPH_FPS, frameGate, restoreSpectrumFps, restoreWaveformFps } from './frameRate';
 import { NumberEditor } from "./NumberEditor";
-import { enumerateOutputs, isExplicitOutputId, outputChooserSupported, outputRoutingSupported, revealOutputs } from './outputDevices';
+import { playbackOutputs, playbackOutput, isExplicitOutputId, outputChooserSupported, outputRoutingSupported, revealOutputs } from './outputDevices';
 import type { OutputDevice, SavedOutput } from './outputDevices';
 import { ResponsePanel } from './ResponsePanel';
 import { ResponseRunner, defaultSweep, idleSweep, restoreSweep } from './responseRunner';
@@ -74,7 +74,7 @@ const defaults: Preferences = {
   logarithmic: true,
   windowMs: 5,
   frozen: false,
-  generator: { wave: "sine", frequency: 1000, level: -24, muted: false, ...restoreNoise({}) },
+  generator: { wave: "sine", frequency: 1000, level: -24, muted: false, outputChannel: 'both', ...restoreNoise({}) },
   output: { deviceId: '', label: '' },
   sweep: defaultSweep,
   multitone: { ...defaultSweep, levelDbFS: -24 },
@@ -135,6 +135,7 @@ function restore(): Preferences {
         frequency: clamp(g.frequency, 20, 20000, 1000),
         level: clamp(g.level, -90, 0, -24),
         muted: g.muted === true,
+        outputChannel: g.outputChannel === 'left' || g.outputChannel === 'right' ? g.outputChannel : 'both',
       },
     };
   } catch {
@@ -296,10 +297,10 @@ export default function App() {
   const [overruns, setOverruns] = useState(0);
   const [resyncBytes, setResyncBytes] = useState(0);
   const discontinuities = useRef(0);
-  const resetCapture = () => {
-    distortion.current?.fail('Capture connection changed. Distortion measurement stopped.');
-    crosstalk.current?.fail('Capture connection changed. Separation measurement stopped.');
-    response.current?.fail('Capture connection changed. Sweep invalidated; run again after reconnecting.');
+  const resetCapture = (reason?: string) => {
+    distortion.current?.fail(reason || 'Capture connection changed. Distortion measurement stopped.');
+    crosstalk.current?.fail(reason || 'Capture connection changed. Separation measurement stopped.');
+    response.current?.fail(reason || 'Capture connection changed. Sweep invalidated; run again after reconnecting.');
     decoder.current.reset();
     rings.current.forEach((r) => r.clear());
     live.current = {
@@ -355,7 +356,8 @@ export default function App() {
   const [discovering, setDiscovering] = useState(false);
   const [outputSetupOpen, setOutputSetupOpen] = useState(false);
   const routingSupported = outputRoutingSupported();
-  const selectedOutput = outputs.find(output => output.deviceId === prefs.output.deviceId);
+  const effectiveOutput = playbackOutput(prefs.output);
+  const selectedOutput = outputs.find(output => output.deviceId === effectiveOutput.deviceId);
   const stopForRouteChange = (message: string) => {
     distortion.current?.fail(message || 'Output selection changed. Distortion measurement stopped.');
     crosstalk.current?.fail(message || 'Output selection changed. Separation measurement stopped.');
@@ -374,9 +376,9 @@ export default function App() {
   };
   const refreshOutputs = async () => {
     try {
-      const next = await enumerateOutputs(); setOutputs(next);
+      const next = await playbackOutputs(); setOutputs(next);
       const id = prefRef.current.output.deviceId;
-      if (id && !next.some(output => output.deviceId === id)) {
+      if (routingSupported && id && !next.some(output => output.deviceId === id)) {
         stopForRouteChange('Saved output is unavailable or needs permission. Choose the headphone endpoint again.');
         update({ output: { deviceId: '', label: '' } });
       }
@@ -388,12 +390,13 @@ export default function App() {
   };
   useEffect(() => {
     let mounted = true;
-    void enumerateOutputs().then(next => { if (mounted) setOutputs(next); }).catch(error => { if (mounted) setAudioError(error instanceof Error ? error.message : 'Audio device discovery failed.'); });
+    void playbackOutputs().then(next => { if (mounted) setOutputs(next); }).catch(error => { if (mounted) setAudioError(error instanceof Error ? error.message : 'Audio device discovery failed.'); });
     const changed = () => {
+      if (!routingSupported) return;
       // Stop immediately while validating an OS device change: browsers may
       // redirect a vanished endpoint before enumeration finishes.
       stopForRouteChange('Audio devices changed. Playback stopped. Check the selected output before restarting.');
-      void enumerateOutputs().then(next => {
+      void playbackOutputs().then(next => {
         if (!mounted) return;
         setOutputs(next);
         if (!next.some(output => output.deviceId === prefRef.current.output.deviceId)) update({ output: { deviceId: '', label: '' } });
@@ -406,7 +409,7 @@ export default function App() {
     stopForRouteChange(''); setDiscovering(true);
     try {
       const chosen = await revealOutputs(prefRef.current.output.deviceId);
-      const available = await enumerateOutputs(); setOutputs(available);
+      const available = await playbackOutputs(); setOutputs(available);
       if (chosen) update({ output: chosen });
       setAudioError(available.length ? '' : 'No named audio outputs are visible. Allow device access or use a browser with output routing support.');
     } catch (error) {
@@ -447,9 +450,8 @@ export default function App() {
     setStarting(true);
     setAudioError("");
     try {
-      if (!routingSupported || !isExplicitOutputId(prefRef.current.output.deviceId)) throw new Error('Select a named headphone output before starting.');
-      const output = prefRef.current.output;
-      const available = await enumerateOutputs();
+      const output = playbackOutput(prefRef.current.output);
+      const available = await playbackOutputs();
       if (playToken.current !== token) return;
       setOutputs(available);
       if (!available.some(device => device.deviceId === output.deviceId)) {
@@ -486,11 +488,11 @@ export default function App() {
     setPlaying(false); setStarting(false); setAudioError('');
     await engine.current.stop(true);
     try {
-      const output = prefRef.current.output;
-      const available = await enumerateOutputs();
+      const output = playbackOutput(prefRef.current.output);
+      const available = await playbackOutputs();
       if (playToken.current !== token) return;
       setOutputs(available);
-      if (!routingSupported || !available.some(device => device.deviceId === output.deviceId))
+      if (!available.some(device => device.deviceId === output.deviceId))
         throw new Error('Select the named output connected to the ADC before starting the measurement.');
       const settings = prefRef.current.responseMode === 'multitone'
         ? prefRef.current.multitone ?? defaults.multitone : prefRef.current.sweep;
@@ -508,10 +510,10 @@ export default function App() {
     setPlaying(false); setStarting(false); setAudioError('');
     await engine.current.stop(true);
     try {
-      const output = prefRef.current.output, available = await enumerateOutputs();
+      const output = playbackOutput(prefRef.current.output), available = await playbackOutputs();
       if (playToken.current !== token) return;
       setOutputs(available);
-      if (!routingSupported || !available.some(device => device.deviceId === output.deviceId)) throw new Error('Select the named output connected to the ADC.');
+      if (!available.some(device => device.deviceId === output.deviceId)) throw new Error('Select the named output connected to the ADC.');
       const settings = prefRef.current.distortion ?? defaultDistortion;
       if (document.hidden || !live.current.sampleRate || performance.now() - live.current.lastPacket > 500 || settings.channel >= live.current.channels)
         throw new Error('Keep this page visible with a fresh PCM1808 stream and the selected ADC channel.');
@@ -527,10 +529,10 @@ export default function App() {
     setPlaying(false); setStarting(false); setAudioError('');
     await engine.current.stop(true);
     try {
-      const output = prefRef.current.output, available = await enumerateOutputs();
+      const output = playbackOutput(prefRef.current.output), available = await playbackOutputs();
       if (playToken.current !== token) return;
       setOutputs(available);
-      if (!routingSupported || !available.some(device => device.deviceId === output.deviceId)) throw new Error('Select the named stereo output connected to the ADC.');
+      if (!available.some(device => device.deviceId === output.deviceId)) throw new Error('Select the named stereo output connected to the ADC.');
       if (document.hidden || !live.current.sampleRate || performance.now() - live.current.lastPacket > 500 || live.current.channels !== 2)
         throw new Error('Keep this page visible with a fresh two-channel PCM1808 stream.');
       update({ source: 'device', frozen: false });
@@ -885,7 +887,7 @@ export default function App() {
             <div className="measurement-scroll">
               <div role="tabpanel" id="response-page" aria-labelledby="response-tab" hidden={prefs.measurementTab !== 'response'}>
           <ResponsePanel settings={responseSettings}
-            outputReady={routingSupported && !!selectedOutput} onSetupOutput={() => setOutputSetupOpen(true)}
+            outputReady={!!selectedOutput} onSetupOutput={() => setOutputSetupOpen(true)}
             mode={responseMode} onModeChange={responseMode => update({ responseMode })}
             view={prefs.responseView ?? defaults.responseView} onViewChange={responseView => update({ responseView })}
             updateSettings={patch => responseMode === 'multitone'
@@ -894,26 +896,26 @@ export default function App() {
             active={responseState.active} phase={responseState.phase}
             progress={responseState.progress} total={responseState.total}
             currentHz={responseState.currentHz} result={responseState.rows} error={responseState.error}
-            resultLabel={responseState.resultLabel} outputLabel={prefs.output.label}
+            resultLabel={responseState.resultLabel} outputLabel={effectiveOutput.label}
             resultStartHz={responseState.startHz} resultEndHz={responseState.endHz}
             captureProgress={responseState.captureProgress} captureTotal={responseState.captureTotal} detail={responseState.detail}
             onStart={() => void startResponse()} onStop={() => response.current?.cancel()}
-            canStart={!distortionState.active && !crosstalkState.active && routingSupported && !!selectedOutput && !discovering && bridge.status.state === 'connected' && lastPacketAge < 500 && responseSettings.channel < channels} />
+            canStart={!distortionState.active && !crosstalkState.active && !!selectedOutput && !discovering && bridge.status.state === 'connected' && lastPacketAge < 500 && responseSettings.channel < channels} />
               </div>
               <div role="tabpanel" id="separation-page" aria-labelledby="separation-tab" hidden={prefs.measurementTab !== 'separation'}>
           <CrosstalkPanel settings={prefs.crosstalk ?? defaultCrosstalk}
-            outputReady={routingSupported && !!selectedOutput} onSetupOutput={() => setOutputSetupOpen(true)}
+            outputReady={!!selectedOutput} onSetupOutput={() => setOutputSetupOpen(true)}
             updateSettings={patch => update({ crosstalk: restoreCrosstalk({ ...prefRef.current.crosstalk ?? defaultCrosstalk, ...patch }) })}
-            state={crosstalkState} onStart={() => void startCrosstalk()} onStop={() => crosstalk.current?.cancel()} outputLabel={prefs.output.label}
-            canStart={!distortionState.active && !responseState.active && routingSupported && !!selectedOutput && !discovering && bridge.status.state === 'connected' && lastPacketAge < 500 && channels === 2} />
+            state={crosstalkState} onStart={() => void startCrosstalk()} onStop={() => crosstalk.current?.cancel()} outputLabel={effectiveOutput.label}
+            canStart={!distortionState.active && !responseState.active && !!selectedOutput && !discovering && bridge.status.state === 'connected' && lastPacketAge < 500 && channels === 2} />
               </div>
               <div role="tabpanel" id="distortion-page" aria-labelledby="distortion-tab" hidden={prefs.measurementTab !== 'distortion'}>
                 <DistortionPanel settings={prefs.distortion ?? defaultDistortion}
                   updateSettings={patch => update({ distortion: restoreDistortion({ ...prefRef.current.distortion ?? defaultDistortion, ...patch }) })}
-                  state={distortionState} outputLabel={prefs.output.label}
-                  outputReady={routingSupported && !!selectedOutput} onSetupOutput={() => setOutputSetupOpen(true)}
+                  state={distortionState} outputLabel={effectiveOutput.label}
+                  outputReady={!!selectedOutput} onSetupOutput={() => setOutputSetupOpen(true)}
                   onStart={() => void startDistortion()} onStop={() => distortion.current?.cancel()}
-                  canStart={!responseState.active && !crosstalkState.active && routingSupported && !!selectedOutput && !discovering && bridge.status.state === 'connected' && lastPacketAge < 500 && (prefs.distortion ?? defaultDistortion).channel < channels} />
+                  canStart={!responseState.active && !crosstalkState.active && !!selectedOutput && !discovering && bridge.status.state === 'connected' && lastPacketAge < 500 && (prefs.distortion ?? defaultDistortion).channel < channels} />
               </div>
             </div>
           </section>}
@@ -1178,6 +1180,15 @@ export default function App() {
               </span>
             </div>
             <p className="panel-description">Computer audio output</p>
+            <div className="generator-channel-row">
+              <span>Playback channel</span>
+              <div className="segmented compact" role="group" aria-label="Generator playback channel">
+                {(['left', 'right', 'both'] as const).map(outputChannel => <button key={outputChannel}
+                  aria-pressed={(generator.outputChannel ?? 'both') === outputChannel}
+                  className={(generator.outputChannel ?? 'both') === outputChannel ? 'selected' : ''}
+                  onClick={() => updateGenerator({ outputChannel })}>{outputChannel === 'left' ? 'Left' : outputChannel === 'right' ? 'Right' : 'Both'}</button>)}
+              </div>
+            </div>
             <div className="wave-picker" aria-label="Waveform">
               {waves.map((wave) => (
                 <button
@@ -1240,6 +1251,18 @@ export default function App() {
                   </button>
                 ))}
               </div>
+              <input className="frequency-slider" type="range" aria-label="Generator frequency"
+                aria-valuetext={`${generator.frequency} Hz`} min={Math.log10(20)} max={Math.log10(20000)} step="any"
+                value={Math.log10(generator.frequency)}
+                onChange={event => updateGenerator({ frequency: Math.round(10 ** Number(event.target.value)) })}
+                onKeyDown={event => {
+                  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const direction = event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 1;
+                  const step = event.shiftKey ? 1 : event.altKey ? 500 : 100;
+                  updateGenerator({ frequency: event.key === 'Home' ? 20 : event.key === 'End' ? 20000
+                    : Math.max(20, Math.min(20000, generator.frequency + direction * step)) });
+                }} title="20 Hz–20 kHz · logarithmic scale · arrows: 100 Hz, Shift: 1 Hz, Alt: 500 Hz" />
             </div>
             </div>
             <div className="generator-controls">
@@ -1278,21 +1301,21 @@ export default function App() {
             </div>
             <div className="output-routing">
               <div className="field"><span className="output-route-label">Playback output{!selectedOutput && <span className="output-route-status">{prefs.output.deviceId ? 'Unavailable' : 'Setup needed'}</span>}</span><div className="output-route-row"><Select aria-label="Playback output"
-                value={prefs.output.deviceId}
+                value={effectiveOutput.deviceId}
                 disabled={!routingSupported || discovering}
-                title={prefs.output.label || 'Choose the named headphone endpoint wired to the ADC'}
+                title={effectiveOutput.label || 'Choose the named headphone endpoint wired to the ADC'}
                 onValueChange={selectOutput} data-testid="audio-output-device">
                 <option value="">Choose a named output…</option>
-                {prefs.output.deviceId && !selectedOutput && <option value={prefs.output.deviceId}>{prefs.output.label || 'Saved output'}</option>}
+                {routingSupported && prefs.output.deviceId && !selectedOutput && <option value={effectiveOutput.deviceId}>{effectiveOutput.label || 'Saved output'}</option>}
                 {outputs.map(output => <option key={output.deviceId} value={output.deviceId}>{output.label}</option>)}
-              </Select><button className={`button small output-setup-button ${!selectedOutput ? 'primary' : ''}`} onClick={() => setOutputSetupOpen(true)}>Set up output</button></div></div>
+              </Select><button className={`button small output-setup-button ${!selectedOutput ? 'primary' : ''}`} onClick={() => setOutputSetupOpen(true)}>{routingSupported ? 'Set up output' : 'Output info'}</button></div></div>
 
             </div>
             <div className="output-buttons">
               <button
                 className={`button output-button ${playing || starting ? "stop-button" : "primary"}`}
                 onClick={() => void togglePlayback()}
-                disabled={responseState.active || crosstalkState.active || distortionState.active || (!playing && !starting && (!routingSupported || !selectedOutput || discovering))}
+                disabled={responseState.active || crosstalkState.active || distortionState.active || (!playing && !starting && (!selectedOutput || discovering))}
                 data-testid="audio-toggle"
               >
                 <Icon name={playing || starting ? "stop" : "play"} />
@@ -1313,16 +1336,16 @@ export default function App() {
                 <Icon name={generator.muted ? "mute" : "volume"} />
               </button>
             </div>
-            {!selectedOutput && <p className="output-missing-hint">{!routingSupported ? 'This browser cannot select an output. Open setup for guidance.' : outputs.length ? 'Choose the output wired to the ADC. Use Set up output for device access.' : 'No outputs available. Use Set up output to grant device access and choose a device.'}</p>}
+            {!selectedOutput && <p className="output-missing-hint">{!routingSupported ? 'Audio playback is unavailable in this browser.' : outputs.length ? 'Choose the output wired to the ADC. Use Set up output for device access.' : 'No outputs available. Use Set up output to grant device access and choose a device.'}</p>}
             <details className="generator-more" open={prefs.generatorExpanded}
               onToggle={event => { const open = event.currentTarget.open; if (open !== prefs.generatorExpanded) update({ generatorExpanded: open }); }}>
               <summary>Output details</summary>
               <div className="output-route-actions"><button className="button small" onClick={() => void refreshOutputs()} disabled={!routingSupported || discovering} title="Refresh audio output devices"><Icon name="refresh" /> Refresh output devices</button></div>
-              <p className="small-note">{!routingSupported ? 'Output routing is unsupported in this browser. Playback is disabled; no default-device fallback.' : outputChooserSupported() ? 'Choose the headphone endpoint connected to the ADC. System-default aliases are excluded.' : 'Device discovery may ask for microphone permission to reveal output names. The input is released immediately; nothing is recorded.'}</p>
+              <p className="small-note">{!routingSupported ? 'Uses this device’s current speaker, headphones, or Bluetooth output. Change the route in your system settings; no microphone permission is needed.' : outputChooserSupported() ? 'Choose the headphone endpoint connected to the ADC. System-default aliases are excluded.' : 'Device discovery may ask for microphone permission to reveal output names. The input is released immediately; nothing is recorded.'}</p>
             <div className="generator-details">
               <div>
                 <span>Output device</span>
-                <strong className="output-device-label" title={prefs.output.label}>{prefs.output.label || 'No output selected'}</strong>
+                <strong className="output-device-label" title={effectiveOutput.label}>{effectiveOutput.label || 'No output selected'}</strong>
               </div>
               <div>
                 <span>Playback clock</span>
@@ -1335,8 +1358,7 @@ export default function App() {
             </div>
             <p className="generator-note">
               Output starts only when you press Start. PC loopback monitors existing
-              playback independently. Device changes stop test playback;
-              there is no automatic default-device fallback.
+              playback on the backend PC independently. Test signals play on this browser’s device.
             </p>
             </details>
             {audioError && (
@@ -1349,8 +1371,8 @@ export default function App() {
         />
       </main>
       <OutputSetup open={outputSetupOpen} onClose={() => setOutputSetupOpen(false)} supported={routingSupported}
-        chooser={outputChooserSupported()} busy={discovering} outputs={outputs} selectedId={prefs.output.deviceId}
-        savedLabel={prefs.output.label} error={audioError} onDiscover={() => void discoverOutputs()} onSelect={selectOutput} />
+        chooser={outputChooserSupported()} busy={discovering} outputs={outputs} selectedId={effectiveOutput.deviceId}
+        savedLabel={effectiveOutput.label} error={audioError} onDiscover={() => void discoverOutputs()} onSelect={selectOutput} />
       <footer>
         <span>
           <span

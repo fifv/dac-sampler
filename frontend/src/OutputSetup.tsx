@@ -23,7 +23,9 @@ export function OutputSetup({ open, onClose, supported, chooser, busy, outputs, 
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
       </button>
     </div>
-    {!supported ? <p className="output-setup-warning">This browser cannot select an audio output. Open the workbench in a browser that supports audio output routing, on localhost or HTTPS.</p> : <>
+    {!supported ? <p role="status">{selected
+      ? 'Ready: system default output on this device. Audio uses the current speaker, headphones, or Bluetooth route. Change the route in your system settings. No microphone permission is needed.'
+      : 'Audio playback is unavailable in this browser.'}</p> : <>
       <p>Connect the DAC or headphone output you want to test to the PCM1808, then select that exact output below.</p>
       <div className="output-setup-step">
         <strong>1. Allow device access</strong>
@@ -49,6 +51,6 @@ export function OutputSetup({ open, onClose, supported, chooser, busy, outputs, 
       </div>
     </>}
     {error && <p className="output-setup-warning" role="alert">{error}</p>}
-    <div className="output-setup-footer"><span>Setup does not start audio playback.</span><button className="button primary" disabled={!selected || busy || !supported} onClick={onClose}>Done</button></div>
+    <div className="output-setup-footer"><span>Setup does not start audio playback.</span><button className="button primary" disabled={!selected || busy} onClick={onClose}>Done</button></div>
   </dialog>;
 }

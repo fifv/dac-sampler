@@ -51,7 +51,7 @@ type Manager struct {
 }
 
 func newManager(c Config, d serialDriver) *Manager {
-	return &Manager{config: c, driver: d, wake: make(chan struct{}, 1), clients: make(map[*subscriber]struct{}), queueSize: 32, retryMin: 500 * time.Millisecond, timeMax: 5 * time.Second, status: Status{Type: "status", State: "disconnected", Message: "Starting USB discovery"}}
+	return &Manager{config: c, driver: d, wake: make(chan struct{}, 1), clients: make(map[*subscriber]struct{}), queueSize: 256, retryMin: 500 * time.Millisecond, timeMax: 5 * time.Second, status: Status{Type: "status", State: "disconnected", Message: "Starting USB discovery"}}
 }
 func (m *Manager) Config() Config         { m.mu.Lock(); defer m.mu.Unlock(); return m.config }
 func (m *Manager) Status() Status         { m.mu.Lock(); defer m.mu.Unlock(); return m.snapshotLocked() }

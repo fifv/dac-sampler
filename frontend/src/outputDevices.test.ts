@@ -1,8 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { enumerateOutputs, isExplicitOutputId, revealOutputs } from './outputDevices.ts';
+import { DEFAULT_OUTPUT, playbackOutput, playbackOutputs, enumerateOutputs, isExplicitOutputId, revealOutputs } from './outputDevices.ts';
 
 function media(value: object) { Object.defineProperty(globalThis, 'navigator', { value: { mediaDevices: value }, configurable: true }); }
+test('unsupported routing uses default output even without mediaDevices and preserves saved named route', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'AudioContext');
+  Object.defineProperty(globalThis, 'AudioContext', { value: class {}, configurable: true });
+  Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
+  try {
+    const saved = { deviceId: 'named-headphones', label: 'Headphones' };
+    assert.deepEqual(playbackOutput(saved), DEFAULT_OUTPUT);
+    assert.deepEqual(await playbackOutputs(), [DEFAULT_OUTPUT]);
+    assert.equal(saved.deviceId, 'named-headphones');
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'AudioContext', descriptor);
+    else Reflect.deleteProperty(globalThis, 'AudioContext');
+  }
+});
 test('enumeration keeps concrete audio outputs and excludes default aliases and inputs', async () => {
   media({ enumerateDevices: async () => [
     { kind: 'audiooutput', deviceId: 'default', label: 'Default JC DAC' },

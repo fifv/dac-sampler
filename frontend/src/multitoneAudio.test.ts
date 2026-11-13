@@ -77,6 +77,25 @@ const sink = 'explicit-realtek-headphones';
 const waveform = new Float32Array([0, .5, 1, .5, 0, -.5, -1, -.5]);
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
+test('multitone uses system default when routing capability is absent', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(Context.prototype, 'setSinkId')!;
+  Object.defineProperty(Context.prototype, 'setSinkId', { value: undefined, configurable: true });
+  const engine = new MultitoneAudio();
+  try {
+    await engine.prepare('default');
+    const context = Context.all.at(-1)!;
+    assert.deepEqual(context.routeCalls, []);
+    assert.equal(context.sources.length, 0);
+    engine.play(waveform, -30);
+    assert.equal(context.sources[0].started, true);
+    await engine.stop();
+    assert.equal(context.state, 'closed');
+  } finally {
+    await engine.stop();
+    Object.defineProperty(Context.prototype, 'setSinkId', descriptor);
+  }
+});
+
 test('multitone preparation routes silently and bounded playback uses a copied native-rate loop', async () => {
   const engine = new MultitoneAudio(), before = Context.all.length;
   assert.equal(Context.all.length, before);

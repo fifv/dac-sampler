@@ -1,4 +1,4 @@
-import { isExplicitOutputId } from './outputDevices';
+import { isPlaybackOutputId } from './outputDevices';
 
 type RoutedContext = AudioContext & { setSinkId?: (id: string) => Promise<void>; sinkId?: unknown };
 interface Playback {
@@ -18,7 +18,7 @@ export class MultitoneAudio {
   get sampleRate(): number | null { return this.playback?.context.sampleRate ?? null; }
 
   async prepare(sinkId: string): Promise<void> {
-    if (!isExplicitOutputId(sinkId)) throw new Error('Select a named audio output before starting multitone.');
+    if (!isPlaybackOutputId(sinkId)) throw new Error('Select a named audio output before starting multitone.');
     const generation = ++this.generation;
     const previous = this.detach();
     await this.close(previous, true);
@@ -27,19 +27,20 @@ export class MultitoneAudio {
     const playback: Playback = { context, source: null, gain: null };
     this.playback = playback;
     try {
-      if (typeof context.setSinkId !== 'function') throw new Error('This browser cannot route Web Audio to the selected output.');
-      await context.setSinkId(sinkId);
+      const useDefault = sinkId === 'default';
+      if (!useDefault && typeof context.setSinkId !== 'function') throw new Error('This browser cannot route Web Audio to the selected output.');
+      if (!useDefault) await context.setSinkId!(sinkId);
       if (!this.current(generation, playback)) { await this.close(playback, true); return; }
-      if (context.sinkId !== sinkId) throw new Error('The browser did not confirm the selected output. Playback remains stopped.');
+      if (!useDefault && context.sinkId !== sinkId) throw new Error('The browser did not confirm the selected output. Playback remains stopped.');
       this.sinkId = sinkId;
       context.addEventListener('sinkchange', () => {
-        if (this.playback !== playback || context.sinkId === this.sinkId) return;
+        if (useDefault || this.playback !== playback || context.sinkId === this.sinkId) return;
         void this.stop(true);
         this.onRouteLost?.('Audio output route changed. Multitone playback stopped.');
       });
       await context.resume();
       if (!this.current(generation, playback)) { await this.close(playback, true); return; }
-      if (context.sinkId !== sinkId) throw new Error('Audio output changed before multitone playback started.');
+      if (!useDefault && context.sinkId !== sinkId) throw new Error('Audio output changed before multitone playback started.');
       if (!Number.isFinite(context.sampleRate) || context.sampleRate < 8000 || context.sampleRate > 192000)
         throw new Error('Unsupported multitone playback sample rate.');
       this.prepared = true;
@@ -55,7 +56,7 @@ export class MultitoneAudio {
     const playback = this.playback;
     if (!playback || !this.prepared || playback.context.state !== 'running')
       throw new Error('Prepare the selected output before multitone playback.');
-    if (playback.context.sinkId !== this.sinkId) {
+    if (this.sinkId !== 'default' && playback.context.sinkId !== this.sinkId) {
       void this.stop(true);
       throw new Error('The selected audio output is no longer active.');
     }

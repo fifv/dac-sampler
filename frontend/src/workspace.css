@@ -90,6 +90,9 @@
 .split-workbench .generator-panel .wave-picker { grid-column: 1 / -1; margin: 0; }
 .split-workbench .generator-panel .wave-picker button { padding: 3px 5px; flex-direction: row; gap: 5px; min-height: 27px; }
 .split-workbench .generator-panel .wave-picker svg { width: 18px; height: 18px; }
+.generator-channel-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 10px; color: #91a5b5; }
+.generator-channel-row .segmented button { min-height: 27px; }
+.split-workbench .frequency-slider { flex: 1 0 100%; width: 100%; min-width: 0; height: 18px; margin: 0; }
 .split-workbench .generator-controls { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 0; gap: 4px 10px; align-items: center; }
 .split-workbench .generator-field { font-size: 10px; gap: 5px; }
 .split-workbench .generator-field .unit-input { width: 105px; max-width: 65%; height: 27px; }
