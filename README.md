@@ -67,6 +67,11 @@ Generator playback can select Left, Right, or Both (the same signal and level in
 each channel). Channel selection persists and changes without restarting the
 source. Tones have a logarithmic 20 Hz–20 kHz frequency slider; arrow keys adjust
 by 100 Hz, Shift by 1 Hz, and Alt by 500 Hz. Frequency also persists.
+The realtime analyzer also offers Left / Right / Both for both graphs. Both
+overlays left in blue and right in amber on shared axes, without mixing channels;
+waveform auto-fit considers both signals. Hover readouts identify the channel.
+Summary metrics are labelled L in Both mode, and mono sources do not invent a
+right channel. The analyzer selection persists independently of playback routing.
 Click the CDC status in the title bar for connection settings and capture counters.
 Connection details stay open automatically while CDC is disconnected or the bridge is offline.
 On refresh, the title bar shows Checking connection until the first bridge status

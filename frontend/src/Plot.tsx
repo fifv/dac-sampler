@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react";
 import { PlotHover, usePlotHover } from "./PlotHover";
-import { spectrumPeakBins, waveformEnvelopeIndices } from "./plotInspection";
+import { spectrumPeakBins, waveformEnvelopeIndices, waveformYLimit } from "./plotInspection";
 import type { InspectionPoint } from "./plotInspection";
+import { spectrumReadout, waveformReadout } from './traceReadout';
 
 export type PlotData = {
+  label: string;
+  color: string;
   samples: Float32Array;
   spectrumDb: Float32Array;
   frequencies: Float32Array;
@@ -11,14 +14,14 @@ export type PlotData = {
 };
 export function Plot({
   kind,
-  data,
+  data: traces,
   logarithmic,
   windowMs,
   empty,
   waveformZoom = 0,
 }: {
   kind: "spectrum" | "waveform";
-  data: PlotData | null;
+  data: PlotData[];
   logarithmic: boolean;
   windowMs: number;
   empty: string;
@@ -46,20 +49,9 @@ export function Plot({
         bottom = 27;
       const w = width - left - right,
         h = height - top - bottom;
-      const sampleRate = data?.sampleRate ?? 48000;
+      const sampleRate = traces[0]?.sampleRate ?? 48000;
       const maxHz = sampleRate / 2;
-      const count = Math.min(data?.samples.length ?? 0, Math.round(windowMs * sampleRate / 1000));
-      const startSample = (data?.samples.length ?? 0) - count;
-      let yLimit = waveformZoom > 0 ? 1 / waveformZoom : 1;
-      if (kind === 'waveform' && waveformZoom === 0 && data) {
-        let peak = 0;
-        for (let i = startSample; i < data.samples.length; i++) peak = Math.max(peak, Math.abs(data.samples[i]));
-        if (peak > 0) {
-          const target = Math.max(1e-6, peak * 1.15);
-          const scale = 10 ** Math.floor(Math.log10(target));
-          yLimit = [1, 2, 5, 10].find(value => value * scale >= target)! * scale;
-        }
-      }
+      const yLimit = kind === 'waveform' ? waveformYLimit(traces, windowMs, waveformZoom) : 1;
       ctx.font = "10px ui-monospace, SFMono-Regular, Consolas, monospace";
       ctx.lineWidth = 1;
       const line = (x1: number, y1: number, x2: number, y2: number) => {
@@ -119,14 +111,18 @@ export function Plot({
         );
         lastLabel = x;
       }
-      if (!data) { update(null); return; }
-      const points: InspectionPoint[] = [];
+      if (!traces.length) { update(null); return; }
+      const groups: InspectionPoint[][] = [];
       ctx.save();
       ctx.beginPath();
       ctx.rect(left, top, w, h);
       ctx.clip();
       ctx.lineWidth = 1.4;
-      ctx.strokeStyle = kind === "spectrum" ? "#59d6b3" : "#7eb9f2";
+      for (const data of traces) {
+      const points: InspectionPoint[] = [];
+      const count = Math.min(data.samples.length, Math.round(windowMs * data.sampleRate / 1000));
+      const startSample = data.samples.length - count;
+      ctx.strokeStyle = data.color;
       ctx.beginPath();
       if (kind === "spectrum") {
         // Peak per horizontal pixel preserves narrow tones when many FFT bins share a pixel.
@@ -138,8 +134,7 @@ export function Plot({
           const db = data.spectrumDb[bin];
           const y = top + (Math.max(0, Math.min(120, -db)) / 120) * h;
           points.push({ x: left + x, y,
-            readout: () => ({ title: `${data.frequencies[bin].toLocaleString(undefined, { maximumFractionDigits: 2 })} Hz`,
-            lines: [`${db.toFixed(2)} dBFS`, 'Displayed peak bin'] }) });
+            readout: () => spectrumReadout(traces, data.frequencies[bin]) });
           if (!started) {
             ctx.moveTo(left + x, y);
             started = true;
@@ -151,21 +146,20 @@ export function Plot({
           const y = top + ((1 - data.samples[startSample + i] / yLimit) / 2) * h;
           const amplitude = data.samples[startSample + i];
           if (Number.isFinite(amplitude)) points.push({ x, y,
-            readout: () => ({ title: `${(i / sampleRate * 1000).toFixed(3)} ms`,
-            lines: [`${amplitude > 0 ? '+' : ''}${amplitude.toFixed(6)} FS`,
-              `${amplitude === 0 ? '−∞' : (20 * Math.log10(Math.abs(amplitude))).toFixed(2)} dBFS · sample magnitude`,
-              ...(Math.abs(amplitude) > yLimit ? ['Outside vertical view'] : [])] }) });
+            readout: () => waveformReadout(traces, i / data.sampleRate, windowMs, yLimit) });
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
       }
       ctx.stroke();
+      groups.push(points);
+      }
       ctx.restore();
-      update({ left, top, width: w, height: h, points });
+      update({ left, top, width: w, height: h, points: [], groups });
     };
     redraw.current = draw;
     draw();
-  }, [data, kind, logarithmic, windowMs, waveformZoom, update]);
+  }, [traces, kind, logarithmic, windowMs, waveformZoom, update]);
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
@@ -181,11 +175,11 @@ export function Plot({
         ref={canvas}
         aria-label={
           kind === "spectrum"
-            ? "Amplitude spectrum in dBFS by frequency"
-            : `Waveform in normalized amplitude by time, ${waveformZoom === 0 ? 'automatic vertical fit' : `${waveformZoom} times vertical magnification`}`
+            ? `Amplitude spectrum in dBFS by frequency · ${traces.map(t => t.label).join(' / ')}`
+            : `Waveform in normalized amplitude by time, ${waveformZoom === 0 ? 'automatic vertical fit' : `${waveformZoom} times vertical magnification`} · ${traces.map(t => t.label).join(' / ')}`
         }
       />
-      {!data && (
+      {!traces.length && (
         <div className="plot-empty">
           <span className="empty-cross" />
           {empty}

@@ -83,6 +83,7 @@
 .split-workbench .live-monitor .plot-spectrum { flex-basis: 180px; min-height: 180px; }
 .split-workbench .live-monitor .plot canvas { position: absolute; inset: 0; }
 .split-workbench .live-monitor .chart-caption { flex: 0 0 21px; min-height: 21px; height: auto; padding: 3px 7px; font-size: 8px; gap: 3px; }
+.trace-legend { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .split-workbench .generator-panel { flex: 0 0 auto; height: auto; min-height: 0; overflow: visible; border: 1px solid var(--card-border); border-radius: 5px; background: var(--card-surface); padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 7px 9px; }
 .split-workbench .generator-panel .panel-heading { grid-column: 1 / -1; }
 .split-workbench .generator-panel .eyebrow, .split-workbench .generator-panel .panel-description { display: none; }

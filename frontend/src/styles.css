@@ -541,6 +541,9 @@ h2 {
   position: relative;
   width: 100%;
   min-width: 0;
+  /* Horizontal drags inspect values; vertical gestures still scroll the page. */
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
 }
 .plot canvas {
   display: block;

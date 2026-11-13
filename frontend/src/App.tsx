@@ -14,6 +14,7 @@ import { DEFAULT_DECIMATIONS, MAX_DECIMATIONS, WAVEFORM_WINDOWS_MS, restoreDecim
 import type { SpectrumSnapshot } from './multirate';
 import { Plot } from "./Plot";
 import { WaveformPlot } from './WaveformPlot';
+import { analyzerChannels, channelTrace, restoreAnalyzerChannel } from './analyzerChannels';
 import { GRAPH_FPS, frameGate, restoreSpectrumFps, restoreWaveformFps } from './frameRate';
 import { NumberEditor } from "./NumberEditor";
 import { playbackOutputs, playbackOutput, isExplicitOutputId, outputChooserSupported, outputRoutingSupported, revealOutputs } from './outputDevices';
@@ -116,7 +117,7 @@ function restore(): Preferences {
       source: saved.source === "loopback" ? "loopback" : "device",
       loopbackMonitoring: saved.loopbackMonitoring !== false,
       loopbackDevice: { id: typeof saved.loopbackDevice?.id === 'string' ? saved.loopbackDevice.id : '', name: typeof saved.loopbackDevice?.name === 'string' ? saved.loopbackDevice.name : '' },
-      channel: saved.channel === 1 ? 1 : 0,
+      channel: restoreAnalyzerChannel(saved.channel),
       fftSize: [1024, 2048, 4096, 8192, 16384].includes(saved.fftSize)
         ? saved.fftSize
         : defaults.fftSize,
@@ -283,7 +284,8 @@ export default function App() {
     lastPacket: 0,
     format: 0,
   });
-  const [snapshot, setSnapshot] = useState<SpectrumSnapshot | null>(null);
+  const [snapshots, setSnapshot] = useState<(SpectrumSnapshot & { channel: number })[] | null>(null);
+  const snapshot = snapshots?.[0] ?? null;
   useEffect(() => {
     rings.current.forEach(ring => ring.configure(prefs.decimations ?? DEFAULT_DECIMATIONS));
     setSnapshot(null);
@@ -569,19 +571,12 @@ export default function App() {
     const due = frameGate(restoreSpectrumFps(prefs.spectrumFps));
     const analyzeFrame = () => {
       const p = prefRef.current;
-      if (p.source === "loopback") {
-        setSnapshot(loopback.stream.snapshot(p.channel, p.fftSize));
-      } else {
-        const sampleRate = live.current.sampleRate;
-        if (
-          !sampleRate ||
-          p.channel >= live.current.channels
-        ) {
-          setSnapshot(null);
-          return;
-        }
-        setSnapshot(rings.current[p.channel].snapshot(p.fftSize, sampleRate));
-      }
+      const available = p.source === 'loopback' ? loopback.stream.channels : live.current.channels;
+      setSnapshot(analyzerChannels(p.channel, available).flatMap(channel => {
+        const captured = p.source === 'loopback' ? loopback.stream.snapshot(channel, p.fftSize)
+          : live.current.sampleRate ? rings.current[channel].snapshot(p.fftSize, live.current.sampleRate) : null;
+        return captured ? [{ ...captured, channel }] : [];
+      }));
     };
     let frame: number;
     const tick = (now: number) => {
@@ -592,25 +587,33 @@ export default function App() {
     return () => cancelAnimationFrame(frame);
   }, [prefs.source, prefs.channel, prefs.fftSize, prefs.decimations, prefs.spectrumFps, prefs.frozen, loopback.stream]);
   const readWaveform = useCallback(() => {
-    if (prefs.source === 'loopback') return loopback.stream.waveform(prefs.channel);
-    const { sampleRate, channels } = live.current;
-    return sampleRate && prefs.channel < channels ? rings.current[prefs.channel].waveform(sampleRate) : null;
+    const available = prefs.source === 'loopback' ? loopback.stream.channels : live.current.channels;
+    return analyzerChannels(prefs.channel, available).flatMap(channel => {
+      const captured = prefs.source === 'loopback' ? loopback.stream.waveform(channel)
+        : live.current.sampleRate ? rings.current[channel].waveform(live.current.sampleRate) : null;
+      return captured ? [{ ...captured, ...channelTrace(channel) }] : [];
+    });
   }, [prefs.source, prefs.channel, loopback.stream]);
   const metrics = snapshot?.analysis;
   const sampleRate = prefs.source === "loopback" ? loopback.stream.rate : liveRate;
   const sourceLabel = prefs.source === "loopback" ? "PC loopback" : "Device input";
-  const plotData = useMemo(() => snapshot
-    ? {
-        samples: snapshot.samples,
-        spectrumDb: snapshot.analysis.spectrumDb,
-        frequencies: snapshot.analysis.frequencies,
-        sampleRate: snapshot.sampleRate,
-      }
-    : null, [snapshot]);
+  const plotData = useMemo(() => (snapshots ?? []).map(captured => ({
+    samples: captured.samples, spectrumDb: captured.analysis.spectrumDb,
+    frequencies: captured.analysis.frequencies, sampleRate: captured.sampleRate,
+    ...channelTrace(captured.channel),
+  })), [snapshots]);
+  const monitorChannels = prefs.source === 'loopback' ? loopback.stream.channels : channels;
+  const metricChannel = prefs.channel === 2 ? ' · L' : '';
+  const traceLegend = <span className="trace-legend">{sourceLabel} ·
+    {(prefs.channel === 2 ? [0, 1] : [prefs.channel]).map(channel => <span key={channel} className="legend">
+      <i style={{ background: channelTrace(channel).color }} />{channel === 0 ? 'L' : 'R'}
+      {channel === 1 && monitorChannels === 1 ? ' unavailable (mono)' : ''}
+    </span>)}
+  </span>;
   const empty = prefs.frozen
     ? "View paused · resume to inspect samples"
     : prefs.source === "device"
-      ? prefs.channel >= channels && channels === 1
+      ? prefs.channel === 1 && channels === 1
         ? "Right channel unavailable · device is mono"
         : bridge.status.state === "connected"
           ? "Waiting for valid sample packets"
@@ -983,21 +986,21 @@ export default function App() {
           </div>
           <div className="metrics">
             <div className="metric">
-              <span>RMS level</span>
+              <span>RMS level{metricChannel}</span>
               <strong>
                 {db(metrics?.rmsDb)}
                 <small>dBFS</small>
               </strong>
             </div>
             <div className="metric">
-              <span>Peak level</span>
+              <span>Peak level{metricChannel}</span>
               <strong>
                 {db(metrics?.peakDb)}
                 <small>dBFS</small>
               </strong>
             </div>
             <div className="metric">
-              <span>Dominant tone</span>
+              <span>Dominant tone{metricChannel}</span>
               <strong>
                 {hz(metrics?.dominantFrequency)}
                 <small>Hz</small>
@@ -1011,7 +1014,7 @@ export default function App() {
               </strong>
             </div>
             <div className="metric">
-              <span>Clipped samples</span>
+              <span>Clipped samples{metricChannel}</span>
               <strong className={metrics?.clippedSamples ? "amber-text" : ""}>
                 {metrics?.clippedSamples ?? "—"}
                 <small>/ block</small>
@@ -1043,6 +1046,8 @@ export default function App() {
                     >
                       Right
                     </button>
+                    <button className={prefs.channel === 2 ? 'selected' : ''}
+                      aria-pressed={prefs.channel === 2} onClick={() => update({ channel: 2 })}>Both</button>
                   </div>
                 </div>
                 <label>
@@ -1099,9 +1104,7 @@ export default function App() {
               empty={empty}
             />
             <div className="chart-caption">
-              <span className="legend">
-                <i /> {sourceLabel} · {prefs.channel === 0 ? "L" : "R"}
-              </span>
+              {traceLegend}
               <span>
                 {snapshot
                   ? `${snapshot.bassBinHz.toFixed(2)} Hz / bin${snapshot.effectiveDecimations ? ' bass' : ''} · ${(snapshot.bassWindowSeconds * 1000).toFixed(0)} ms window`
@@ -1160,9 +1163,7 @@ export default function App() {
               empty={empty}
             />
             <div className="chart-caption">
-              <span className="legend blue">
-                <i /> {sourceLabel} · {prefs.channel === 0 ? "L" : "R"}
-              </span>
+              {traceLegend}
               <span>Time / ms</span>
             </div>
           </section>

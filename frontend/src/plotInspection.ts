@@ -5,6 +5,20 @@ export type InspectionModel = {
   groups?: InspectionPoint[][];
 };
 
+/** One shared amplitude scale preserves the relative level of stereo traces. */
+export function waveformYLimit(traces: readonly { samples: Float32Array; sampleRate: number }[], windowMs: number, zoom: number): number {
+  if (zoom > 0) return 1 / zoom;
+  let peak = 0;
+  for (const data of traces) {
+    const start = Math.max(0, data.samples.length - Math.round(windowMs * data.sampleRate / 1000));
+    for (let i = start; i < data.samples.length; i++) peak = Math.max(peak, Math.abs(data.samples[i]));
+  }
+  if (!peak) return 1;
+  const target = Math.max(1e-6, peak * 1.15);
+  const scale = 10 ** Math.floor(Math.log10(target));
+  return [1, 2, 5, 10].find(value => value * scale >= target)! * scale;
+}
+
 /** Pick an actual plotted point by horizontal screen distance (including log axes). */
 export function inspectPoint(model: InspectionModel, x: number, y: number): InspectionPoint | null {
   if (x < model.left || x > model.left + model.width || y < model.top || y > model.top + model.height) return null;
