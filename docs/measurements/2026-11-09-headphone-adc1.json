@@ -1,0 +1,181 @@
+{
+  "active": false,
+  "phase": "Complete",
+  "progress": 32,
+  "total": 32,
+  "currentHz": 20000,
+  "rows": [
+    {
+      "frequencyHz": 20,
+      "levelDbFS": -48.306319956193924,
+      "responseDb": -0.04975964770425634
+    },
+    {
+      "frequencyHz": 25.178508235883346,
+      "levelDbFS": -48.264182691545386,
+      "responseDb": -0.007622383055718274
+    },
+    {
+      "frequencyHz": 31.697863849222266,
+      "levelDbFS": -48.225764928823764,
+      "responseDb": 0.03079537966590351
+    },
+    {
+      "frequencyHz": 39.905246299377595,
+      "levelDbFS": -48.24702759308494,
+      "responseDb": 0.009532715404731107
+    },
+    {
+      "frequencyHz": 50.237728630191604,
+      "levelDbFS": -48.1644628552522,
+      "responseDb": 0.09209745323747143
+    },
+    {
+      "frequencyHz": 63.24555320336758,
+      "levelDbFS": -48.20042562883582,
+      "responseDb": 0.056134679653844444
+    },
+    {
+      "frequencyHz": 79.62143411069945,
+      "levelDbFS": -48.23352591526873,
+      "responseDb": 0.023034393220939364
+    },
+    {
+      "frequencyHz": 100.23744672545446,
+      "levelDbFS": -48.207016018130645,
+      "responseDb": 0.04954429035902308
+    },
+    {
+      "frequencyHz": 126.19146889603866,
+      "levelDbFS": -48.17549276423079,
+      "responseDb": 0.08106754425887885
+    },
+    {
+      "frequencyHz": 158.86564694485628,
+      "levelDbFS": -48.1729410034313,
+      "responseDb": 0.08361930505837023
+    },
+    {
+      "frequencyHz": 199.99999999999997,
+      "levelDbFS": -48.201583187561255,
+      "responseDb": 0.054977120928413115
+    },
+    {
+      "frequencyHz": 251.7850823588334,
+      "levelDbFS": -48.163767383755996,
+      "responseDb": 0.09279292473367207
+    },
+    {
+      "frequencyHz": 316.97863849222273,
+      "levelDbFS": -48.20329166627936,
+      "responseDb": 0.05326864221030547
+    },
+    {
+      "frequencyHz": 399.052462993776,
+      "levelDbFS": -48.23900242726654,
+      "responseDb": 0.017557881223126515
+    },
+    {
+      "frequencyHz": 502.37728630191606,
+      "levelDbFS": -48.21213076159923,
+      "responseDb": 0.04442954689044143
+    },
+    {
+      "frequencyHz": 632.4555320336758,
+      "levelDbFS": -48.18096685547396,
+      "responseDb": 0.0755934530157063
+    },
+    {
+      "frequencyHz": 796.2143411069944,
+      "levelDbFS": -48.212747506908215,
+      "responseDb": 0.04381280158145273
+    },
+    {
+      "frequencyHz": 1000,
+      "levelDbFS": -48.25656030848967,
+      "responseDb": 0
+    },
+    {
+      "frequencyHz": 1002.3744672545445,
+      "levelDbFS": -48.21256388565517,
+      "responseDb": 0.04399642283449623
+    },
+    {
+      "frequencyHz": 1261.9146889603862,
+      "levelDbFS": -48.20953319009653,
+      "responseDb": 0.04702711839313878
+    },
+    {
+      "frequencyHz": 1588.6564694485628,
+      "levelDbFS": -48.20696504798944,
+      "responseDb": 0.04959526050022589
+    },
+    {
+      "frequencyHz": 1999.9999999999995,
+      "levelDbFS": -48.23678191300699,
+      "responseDb": 0.019778395482674682
+    },
+    {
+      "frequencyHz": 2517.8508235883337,
+      "levelDbFS": -48.19806524311778,
+      "responseDb": 0.05849506537188631
+    },
+    {
+      "frequencyHz": 3169.786384922226,
+      "levelDbFS": -48.148740526528535,
+      "responseDb": 0.10781978196113329
+    },
+    {
+      "frequencyHz": 3990.524629937761,
+      "levelDbFS": -47.9992831364098,
+      "responseDb": 0.257277172079867
+    },
+    {
+      "frequencyHz": 5023.772863019161,
+      "levelDbFS": -47.84376356593904,
+      "responseDb": 0.4127967425506256
+    },
+    {
+      "frequencyHz": 6324.55532033676,
+      "levelDbFS": -47.69813678528622,
+      "responseDb": 0.5584235232034445
+    },
+    {
+      "frequencyHz": 7962.1434110699465,
+      "levelDbFS": -47.63356253295167,
+      "responseDb": 0.6229977755379963
+    },
+    {
+      "frequencyHz": 10023.744672545447,
+      "levelDbFS": -47.47286705495607,
+      "responseDb": 0.783693253533599
+    },
+    {
+      "frequencyHz": 12619.146889603868,
+      "levelDbFS": -47.49674115070568,
+      "responseDb": 0.759819157783987
+    },
+    {
+      "frequencyHz": 15886.56469448563,
+      "levelDbFS": -47.36037554349381,
+      "responseDb": 0.8961847649958585
+    },
+    {
+      "frequencyHz": 20000,
+      "levelDbFS": -47.34523626837195,
+      "responseDb": 0.9113240401177194
+    }
+  ],
+  "error": "",
+  "resultLabel": "Headphones (2- Realtek(R) Audio) · ADC 1 · -30 dBFS output · 48000 Hz capture",
+  "decoder": {
+    "packets": 3742,
+    "discardedBytes": 0,
+    "invalidHeaders": 0,
+    "sequenceGaps": 0,
+    "sampleIndexGaps": 0,
+    "overruns": 0,
+    "formatChanges": 0
+  },
+  "outputAdapter": "native WASAPI (Web Audio routing not exercised)"
+}

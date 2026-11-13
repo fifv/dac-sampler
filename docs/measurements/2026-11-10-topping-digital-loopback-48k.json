@@ -1,0 +1,75 @@
+{
+  "output": "Speakers (TOPPING USB DAC)",
+  "loopback": "Speakers (TOPPING USB DAC) [Loopback]",
+  "sampleRate": 48000,
+  "outputLevelDbFS": -30,
+  "statuses": [],
+  "rows": [
+    {
+      "frequencyHz": 1000,
+      "peakEquivalentDbFS": [
+        -29.99667025360595,
+        -29.99667025360595
+      ],
+      "responseDb": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "frequencyHz": 3000,
+      "peakEquivalentDbFS": [
+        -29.870829071787455,
+        -29.870829071787455
+      ],
+      "responseDb": [
+        0.1258411818184939,
+        0.1258411818184939
+      ]
+    },
+    {
+      "frequencyHz": 5000,
+      "peakEquivalentDbFS": [
+        -29.620655917195315,
+        -29.620655917195315
+      ],
+      "responseDb": [
+        0.3760143364106341,
+        0.3760143364106341
+      ]
+    },
+    {
+      "frequencyHz": 10000,
+      "peakEquivalentDbFS": [
+        -29.245298270567176,
+        -29.245298270567176
+      ],
+      "responseDb": [
+        0.7513719830387728,
+        0.7513719830387728
+      ]
+    },
+    {
+      "frequencyHz": 16000,
+      "peakEquivalentDbFS": [
+        -28.99550563032889,
+        -28.99550563032889
+      ],
+      "responseDb": [
+        1.0011646232770595,
+        1.0011646232770595
+      ]
+    },
+    {
+      "frequencyHz": 20000,
+      "peakEquivalentDbFS": [
+        -28.995505869873668,
+        -28.995505869873668
+      ],
+      "responseDb": [
+        1.0011643837322808,
+        1.0011643837322808
+      ]
+    }
+  ]
+}

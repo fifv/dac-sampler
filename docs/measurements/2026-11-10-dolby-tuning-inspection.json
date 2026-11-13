@@ -1,0 +1,1383 @@
+{
+  "tuningFiles": [
+    {
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dax3_ext_rtk.inf_amd64_18eb096fddce3fad\\Headphone_Default_Generic_Default_Atmos3.7.xml",
+      "sha256": "3b41f85890004d13368a93e1e6e8c433fe9903c06c39748e4330e0dc57ca8180",
+      "endpoint": {
+        "type": "headphone",
+        "brand": "Generic",
+        "model": "Default",
+        "operating_mode": "normal",
+        "fs": "48000",
+        "total_count": "2",
+        "front_count": "2",
+        "side_count": "0",
+        "height_count": "0",
+        "has_subwoofer": "0"
+      },
+      "constants": {
+        "band_20_freq": {
+          "fs_44100": "43,129,215,301,431,603,775,947,1206,1550,2067,2756,3618,4651,5685,7063,8958,11025,13781,18777",
+          "fs_48000": "47,141,234,328,469,656,844,1031,1313,1688,2250,3000,3750,4688,5813,7125,9000,11250,13875,19688"
+        },
+        "ieq_detailed": {
+          "target": "150,142,188,216,189,195,202,199,210,225,230,236,235,235,214,165,112,49,-24,-217"
+        },
+        "ieq_balanced": {
+          "target": "157,167,218,218,203,188,192,192,205,213,218,209,193,159,134,97,71,22,-90,-283"
+        },
+        "ieq_warm": {
+          "target": "114,146,183,169,170,128,103,90,98,126,127,140,96,85,80,66,38,-32,-132,-275"
+        }
+      },
+      "profiles": [
+        {
+          "profile": "dynamic",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "1"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "movie",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "music",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "1"
+            },
+            "ieq-amount": {
+              "value": "8"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "game",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "voice",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "voice_onlinecourse",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "personalize_user1",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "personalize_user2",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "personalize_user3",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "off",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "0"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dax3_ext_rtk.inf_amd64_81e2129dcad127d3\\Headphone_Default_Generic_Default_Atmos3.7.xml",
+      "sha256": "3b41f85890004d13368a93e1e6e8c433fe9903c06c39748e4330e0dc57ca8180",
+      "endpoint": {
+        "type": "headphone",
+        "brand": "Generic",
+        "model": "Default",
+        "operating_mode": "normal",
+        "fs": "48000",
+        "total_count": "2",
+        "front_count": "2",
+        "side_count": "0",
+        "height_count": "0",
+        "has_subwoofer": "0"
+      },
+      "constants": {
+        "band_20_freq": {
+          "fs_44100": "43,129,215,301,431,603,775,947,1206,1550,2067,2756,3618,4651,5685,7063,8958,11025,13781,18777",
+          "fs_48000": "47,141,234,328,469,656,844,1031,1313,1688,2250,3000,3750,4688,5813,7125,9000,11250,13875,19688"
+        },
+        "ieq_detailed": {
+          "target": "150,142,188,216,189,195,202,199,210,225,230,236,235,235,214,165,112,49,-24,-217"
+        },
+        "ieq_balanced": {
+          "target": "157,167,218,218,203,188,192,192,205,213,218,209,193,159,134,97,71,22,-90,-283"
+        },
+        "ieq_warm": {
+          "target": "114,146,183,169,170,128,103,90,98,126,127,140,96,85,80,66,38,-32,-132,-275"
+        }
+      },
+      "profiles": [
+        {
+          "profile": "dynamic",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "1"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "movie",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "music",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "1"
+            },
+            "ieq-amount": {
+              "value": "8"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "game",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "voice",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "voice_onlinecourse",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "personalize_user1",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "personalize_user2",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "personalize_user3",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "1"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        },
+        {
+          "profile": "off",
+          "intelligentEq": {
+            "ieq-enable": {
+              "value": "0"
+            },
+            "ieq-amount": {
+              "value": "10"
+            },
+            "ieq-bands-set": {
+              "preset": "ieq_balanced"
+            }
+          },
+          "graphicEq": {
+            "value": "0"
+          },
+          "optimizerEnabled": {
+            "value": "0"
+          },
+          "optimizerRaw": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            12,
+            14,
+            16
+          ],
+          "optimizerNominalDb": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.125,
+            0.25,
+            0.375,
+            0.5,
+            0.625,
+            0.75,
+            0.75,
+            0.875,
+            1.0
+          ]
+        }
+      ]
+    }
+  ],
+  "runtime": {
+    "path": "C:\\ProgramData\\Dolby\\DAX3\\Runtime.xml",
+    "DolbyEnabled": "true",
+    "SelectedMainProfile": "music",
+    "musicOverrides": [
+      {
+        "Name": "ieq-bands-set",
+        "Value": "ieq_balanced"
+      },
+      {
+        "Name": "ieq-enable",
+        "Value": "1"
+      }
+    ]
+  },
+  "service": {
+    "imagePath": "%SystemRoot%\\System32\\DriverStore\\FileRepository\\dax3_swc_aposvc.inf_amd64_53c4ecf8d0cb8069\\DAX3API.exe",
+    "dspBinary": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dax3_swc_aposvc.inf_amd64_53c4ecf8d0cb8069\\DolbyAPOvlldp.dll",
+    "dspSha256": "25b8bc3d72b73e9f862580cf2104b30eb28424644842c25806bf7d3572163ca8"
+  },
+  "gainScaleEvidence": {
+    "method": "Targeted native decompilation plus disassembly; no original source recovered",
+    "inspectedBinarySha256": "25b8bc3d72b73e9f862580cf2104b30eb28424644842c25806bf7d3572163ca8",
+    "setterRva": "0x1e90",
+    "enableSetterRva": "0x1ff0",
+    "parameterUpdateRva": "0x2040",
+    "processingRva": "0x3667",
+    "gainConversionRva": "0x6dd0",
+    "integerToInternalScale": 0.000480769231216982,
+    "internalToLog2AmplitudeScale": 21.5927734375,
+    "nominalDbPerIntegerUnit": 0.0625,
+    "limit": "These RVAs/constants were verified only for the inspected binary hash; other versions may differ."
+  }
+}

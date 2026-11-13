@@ -1,0 +1,1399 @@
+import { SplitPane } from './SplitPane';
+import { OutputSetup } from './OutputSetup';
+import { useLoopback } from './useLoopback';
+import './workspace.css';
+import { Select } from './Select';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBridge } from "./bridge";
+import type { BridgeConfig } from "./bridge";
+import { AudioGenerator } from "./audio";
+import { restoreNoise } from './noise';
+import type { GeneratorSettings, Wave } from "./audio";
+import { PacketDecoder } from "./protocol";
+import { DEFAULT_DECIMATIONS, MAX_DECIMATIONS, WAVEFORM_WINDOWS_MS, restoreDecimations, SpectrumStream } from './multirate';
+import type { SpectrumSnapshot } from './multirate';
+import { Plot } from "./Plot";
+import { WaveformPlot } from './WaveformPlot';
+import { GRAPH_FPS, frameGate, restoreSpectrumFps, restoreWaveformFps } from './frameRate';
+import { NumberEditor } from "./NumberEditor";
+import { enumerateOutputs, isExplicitOutputId, outputChooserSupported, outputRoutingSupported, revealOutputs } from './outputDevices';
+import type { OutputDevice, SavedOutput } from './outputDevices';
+import { ResponsePanel } from './ResponsePanel';
+import { ResponseRunner, defaultSweep, idleSweep, restoreSweep } from './responseRunner';
+import type { SweepSettings } from './responseRunner';
+import { MultitoneRunner } from './multitoneRunner';
+import { DistortionPanel } from './DistortionPanel';
+import { DistortionRunner, defaultDistortion, idleDistortion, restoreDistortion } from './distortionRunner';
+import type { DistortionSettings } from './distortionRunner';
+import { CrosstalkPanel } from './CrosstalkPanel';
+import { CrosstalkRunner, defaultCrosstalk, idleCrosstalk, restoreCrosstalk } from './crosstalkRunner';
+import type { CrosstalkSettings } from './crosstalkRunner';
+
+type Preferences = {
+  measurementTab: 'response' | 'separation' | 'distortion';
+  workspaceRatio: number;
+  monitorRatio: number;
+  compactWorkspaceRatio: number;
+  compactMonitorRatio: number;
+  connectionExpanded: boolean;
+  generatorExpanded: boolean;
+  source: "device" | "loopback";
+  loopbackDevice: { id: string; name: string };
+  loopbackMonitoring: boolean;
+  channel: number;
+  fftSize: number;
+  decimations: number;
+  waveformZoom: number;
+  waveformFps: number;
+  spectrumFps: number;
+  logarithmic: boolean;
+  windowMs: number;
+  frozen: boolean;
+  generator: GeneratorSettings;
+  output: SavedOutput;
+  sweep: SweepSettings;
+  multitone: SweepSettings;
+  responseMode: 'sweep' | 'multitone';
+  responseView: 'full' | 'bass';
+  crosstalk: CrosstalkSettings;
+  distortion: DistortionSettings;
+};
+const defaults: Preferences = {
+  measurementTab: 'response', workspaceRatio: .56, monitorRatio: .65,
+  compactWorkspaceRatio: .35, compactMonitorRatio: .64,
+  connectionExpanded: false, generatorExpanded: false,
+  source: "device",
+  loopbackDevice: { id: "", name: "" },
+  loopbackMonitoring: true,
+  channel: 0,
+  fftSize: 4096,
+  decimations: DEFAULT_DECIMATIONS,
+  waveformZoom: 0,
+  waveformFps: 30,
+  spectrumFps: 10,
+  logarithmic: true,
+  windowMs: 5,
+  frozen: false,
+  generator: { wave: "sine", frequency: 1000, level: -24, muted: false, ...restoreNoise({}) },
+  output: { deviceId: '', label: '' },
+  sweep: defaultSweep,
+  multitone: { ...defaultSweep, levelDbFS: -24 },
+  responseMode: 'sweep',
+  responseView: 'bass',
+  crosstalk: defaultCrosstalk,
+  distortion: defaultDistortion,
+};
+const waves: Wave[] = ["sine", "triangle", "square", "sawtooth", "noise"];
+const waveformZooms = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+function restore(): Preferences {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem("dac-sampler.preferences.v1") ?? "{}",
+    );
+    const g = saved.generator ?? {};
+    const clamp = (v: unknown, min: number, max: number, fallback: number) =>
+      typeof v === "number" && Number.isFinite(v)
+        ? Math.max(min, Math.min(max, v))
+        : fallback;
+    return {
+      measurementTab: saved.measurementTab === 'distortion' ? 'distortion' : saved.measurementTab === 'separation' ? 'separation' : 'response',
+      workspaceRatio: clamp(saved.workspaceRatio, .25, .75, defaults.workspaceRatio),
+      monitorRatio: clamp(saved.monitorRatio, .25, .75, defaults.monitorRatio),
+      compactWorkspaceRatio: clamp(saved.compactWorkspaceRatio, .25, .75, defaults.compactWorkspaceRatio),
+      compactMonitorRatio: clamp(saved.compactMonitorRatio, .25, .75, defaults.compactMonitorRatio),
+      connectionExpanded: saved.connectionExpanded === true,
+      generatorExpanded: saved.generatorExpanded === true,
+      crosstalk: restoreCrosstalk(saved.crosstalk),
+      distortion: restoreDistortion(saved.distortion),
+      sweep: restoreSweep(saved.sweep),
+      multitone: restoreSweep({ ...defaults.multitone, ...saved.multitone }),
+      responseMode: saved.responseMode === 'multitone' ? 'multitone' : 'sweep',
+      responseView: saved.responseView === 'full' ? 'full' : 'bass',
+      decimations: restoreDecimations(saved.decimations),
+      waveformZoom: waveformZooms.includes(saved.waveformZoom) ? saved.waveformZoom : 0,
+      waveformFps: restoreWaveformFps(saved.waveformFps),
+      spectrumFps: restoreSpectrumFps(saved.spectrumFps),
+      source: saved.source === "loopback" ? "loopback" : "device",
+      loopbackMonitoring: saved.loopbackMonitoring !== false,
+      loopbackDevice: { id: typeof saved.loopbackDevice?.id === 'string' ? saved.loopbackDevice.id : '', name: typeof saved.loopbackDevice?.name === 'string' ? saved.loopbackDevice.name : '' },
+      channel: saved.channel === 1 ? 1 : 0,
+      fftSize: [1024, 2048, 4096, 8192, 16384].includes(saved.fftSize)
+        ? saved.fftSize
+        : defaults.fftSize,
+      logarithmic: saved.logarithmic !== false,
+      windowMs: WAVEFORM_WINDOWS_MS.includes(saved.windowMs)
+        ? saved.windowMs
+        : 5,
+      frozen: saved.frozen === true,
+      output: {
+        deviceId: typeof saved.output?.deviceId === 'string' && isExplicitOutputId(saved.output.deviceId) ? saved.output.deviceId : '',
+        label: typeof saved.output?.label === 'string' ? saved.output.label : '',
+      },
+      generator: {
+        ...restoreNoise(g),
+        wave: waves.includes(g.wave) ? g.wave : "sine",
+        frequency: clamp(g.frequency, 20, 20000, 1000),
+        level: clamp(g.level, -90, 0, -24),
+        muted: g.muted === true,
+      },
+    };
+  } catch {
+    return defaults;
+  }
+}
+function Icon({
+  name,
+}: {
+  name:
+    "wave" | "play" | "stop" | "refresh" | "volume" | "mute" | "pause" | "usb";
+}) {
+  const paths = {
+    wave: <path d="M2 12h3l3-8 4 16 4-12 3 4h3" />,
+    play: <path d="m8 5 11 7-11 7Z" />,
+    stop: <rect x="6" y="6" width="12" height="12" rx="1" />,
+    refresh: (
+      <>
+        <path d="M20 7v5h-5M4 17v-5h5" />
+        <path d="M6.1 6.1a8 8 0 0 1 13.2 3M17.9 17.9a8 8 0 0 1-13.2-3" />
+      </>
+    ),
+    volume: (
+      <>
+        <path d="M4 9h4l5-4v14l-5-4H4Z" />
+        <path d="M17 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+      </>
+    ),
+    mute: (
+      <>
+        <path d="M4 9h4l5-4v14l-5-4H4Z" />
+        <path d="m17 9 5 6m0-6-5 6" />
+      </>
+    ),
+    pause: (
+      <>
+        <path d="M8 5v14M16 5v14" />
+      </>
+    ),
+    usb: (
+      <>
+        <path d="M12 21V3m-3 3 3-3 3 3M12 16l6-5V8M12 13 6 9V6" />
+        <circle cx="6" cy="5" r="1" />
+        <rect x="17" y="5" width="2" height="3" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+const db = (value: number | undefined) =>
+  value === undefined ? "—" : value <= -150 ? "−∞" : value.toFixed(1);
+const hz = (value: number | null | undefined) =>
+  value == null
+    ? "—"
+    : value >= 1000
+      ? `${(value / 1000).toFixed(3)}k`
+      : value.toFixed(1);
+const bytes = (value: number) =>
+  value < 1024
+    ? `${value} B`
+    : value < 1048576
+      ? `${(value / 1024).toFixed(1)} KB`
+      : `${(value / 1048576).toFixed(2)} MB`;
+
+export default function App() {
+  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 980px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 980px)');
+    const changed = () => setCompact(query.matches);
+    query.addEventListener('change', changed);
+    return () => query.removeEventListener('change', changed);
+  }, []);
+  const [prefs, setPrefs] = useState<Preferences>(restore);
+  const prefRef = useRef(prefs);
+  prefRef.current = prefs;
+  const [storageError, setStorageError] = useState("");
+  useEffect(() => {
+    try {
+      localStorage.setItem("dac-sampler.preferences.v1", JSON.stringify(prefs));
+    } catch {
+      setStorageError(
+        "Browser storage unavailable; preferences will not persist.",
+      );
+    }
+  }, [prefs]);
+  const update = (patch: Partial<Preferences>) =>
+    setPrefs((old) => ({ ...old, ...patch }));
+  const loopback = useLoopback(prefs.source === 'loopback', prefs.loopbackDevice?.id ?? '', prefs.decimations ?? DEFAULT_DECIMATIONS, prefs.loopbackMonitoring ?? true);
+  useEffect(() => {
+    if (prefs.source !== 'loopback' || prefs.loopbackDevice?.id) return;
+    const device = loopback.devices.find(d => d.default);
+    if (device) update({ loopbackDevice: { id: device.id, name: device.name } });
+  }, [prefs.source, prefs.loopbackDevice?.id, loopback.devices]);
+  const generator = prefs.generator;
+  const updateGenerator = (patch: Partial<GeneratorSettings>) =>
+    setPrefs((old) => ({ ...old, generator: { ...old.generator, ...patch } }));
+  const [responseState, setResponseState] = useState(idleSweep);
+  const [distortionState, setDistortionState] = useState(idleDistortion);
+  const distortion = useRef<DistortionRunner | null>(null);
+  if (!distortion.current || (!distortion.current.state.active && distortion.current.constructor !== DistortionRunner)) {
+    const previous = distortion.current?.state;
+    distortion.current?.dispose(); distortion.current = new DistortionRunner(setDistortionState);
+    if (previous) distortion.current.state = previous;
+  }
+  const [crosstalkState, setCrosstalkState] = useState(idleCrosstalk);
+  const crosstalk = useRef<CrosstalkRunner | null>(null);
+  if (!crosstalk.current || (!crosstalk.current.state.active && crosstalk.current.constructor !== CrosstalkRunner)) {
+    const previous = crosstalk.current?.state;
+    crosstalk.current?.dispose(); crosstalk.current = new CrosstalkRunner(setCrosstalkState);
+    if (previous) crosstalk.current.state = previous;
+  }
+  const responseMode = prefs.responseMode ?? 'sweep';
+  const responseSettings = responseMode === 'multitone' ? prefs.multitone ?? defaults.multitone : prefs.sweep;
+  const ResponseController = responseMode === 'multitone' ? MultitoneRunner : ResponseRunner;
+  const response = useRef<ResponseRunner | MultitoneRunner | null>(null);
+  // Vite preserves refs across hot updates. Replace an outdated idle controller
+  // without discarding its result or interrupting a measurement already running.
+  if (!response.current || (!response.current.state.active && response.current.constructor !== ResponseController)) {
+    const previous = response.current?.state;
+    response.current?.dispose();
+    response.current = new ResponseController(setResponseState);
+    if (previous) response.current.state = previous;
+  }
+  const decoder = useRef(new PacketDecoder());
+  const rings = useRef<SpectrumStream[]>([]);
+  if (!rings.current.length) rings.current = [new SpectrumStream(prefs.decimations), new SpectrumStream(prefs.decimations)];
+  const live = useRef({
+    sampleRate: 0,
+    channels: 0,
+    frames: 0,
+    lastPacket: 0,
+    format: 0,
+  });
+  const [snapshot, setSnapshot] = useState<SpectrumSnapshot | null>(null);
+  useEffect(() => {
+    rings.current.forEach(ring => ring.configure(prefs.decimations ?? DEFAULT_DECIMATIONS));
+    setSnapshot(null);
+  }, [prefs.decimations]);
+  const [packetCount, setPacketCount] = useState(0);
+  const [gapCount, setGapCount] = useState(0);
+  const [liveRate, setLiveRate] = useState(0);
+  const [channels, setChannels] = useState(0);
+  const [lastPacketAge, setLastPacketAge] = useState(Infinity);
+  const [frameCount, setFrameCount] = useState(0);
+  const [overruns, setOverruns] = useState(0);
+  const [resyncBytes, setResyncBytes] = useState(0);
+  const discontinuities = useRef(0);
+  const resetCapture = () => {
+    distortion.current?.fail('Capture connection changed. Distortion measurement stopped.');
+    crosstalk.current?.fail('Capture connection changed. Separation measurement stopped.');
+    response.current?.fail('Capture connection changed. Sweep invalidated; run again after reconnecting.');
+    decoder.current.reset();
+    rings.current.forEach((r) => r.clear());
+    live.current = {
+      sampleRate: 0,
+      channels: 0,
+      frames: 0,
+      lastPacket: 0,
+      format: 0,
+    };
+    setPacketCount(0);
+    setGapCount(0);
+    setLiveRate(0);
+    setChannels(0);
+    setFrameCount(0);
+    discontinuities.current = 0;
+    setOverruns(0);
+    setResyncBytes(0);
+    if (prefRef.current.source === "device") setSnapshot(null);
+  };
+  const bridge = useBridge((chunk) => {
+    const packets = decoder.current.push(chunk);
+    for (const packet of packets) {
+      distortion.current?.feed(packet);
+      crosstalk.current?.feed(packet);
+      response.current?.feed(packet);
+      if (packet.discontinuity || (live.current.sampleRate !== 0 && live.current.sampleRate !== packet.sampleRate)) {
+        discontinuities.current++;
+        rings.current.forEach((r) => r.clear());
+        if (prefRef.current.source === "device") setSnapshot(null);
+      }
+      packet.samples.forEach((samples, index) =>
+        rings.current[index].push(samples),
+      );
+      live.current.sampleRate = packet.sampleRate;
+      live.current.channels = packet.channels;
+      live.current.frames += packet.frameCount;
+      live.current.lastPacket = performance.now();
+      live.current.format = packet.format;
+    }
+  }, resetCapture);
+  const [draft, setDraft] = useState<BridgeConfig>(bridge.config);
+  const [saveNote, setSaveNote] = useState("");
+  useEffect(() => {
+    setDraft(bridge.config);
+  }, [bridge.config]);
+  const [playing, setPlaying] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [audioError, setAudioError] = useState("");
+  const [outputRate, setOutputRate] = useState<number | null>(null);
+  const engine = useRef(new AudioGenerator());
+  const playToken = useRef(0);
+  const [outputs, setOutputs] = useState<OutputDevice[]>([]);
+  const [discovering, setDiscovering] = useState(false);
+  const [outputSetupOpen, setOutputSetupOpen] = useState(false);
+  const routingSupported = outputRoutingSupported();
+  const selectedOutput = outputs.find(output => output.deviceId === prefs.output.deviceId);
+  const stopForRouteChange = (message: string) => {
+    distortion.current?.fail(message || 'Output selection changed. Distortion measurement stopped.');
+    crosstalk.current?.fail(message || 'Output selection changed. Separation measurement stopped.');
+    response.current?.fail(message || 'Output selection changed. Sweep stopped.');
+    playToken.current++; setPlaying(false); setStarting(false);
+    setOutputRate(null); setAudioError(message); void engine.current.stop(true);
+  };
+  const selectOutput = (value: string) => {
+    stopForRouteChange('');
+    const output = outputs.find(item => item.deviceId === value);
+    update({ output: output ?? { deviceId: '', label: '' } });
+  };
+  engine.current.onRouteLost = message => {
+    stopForRouteChange(message);
+    update({ output: { deviceId: '', label: '' } });
+  };
+  const refreshOutputs = async () => {
+    try {
+      const next = await enumerateOutputs(); setOutputs(next);
+      const id = prefRef.current.output.deviceId;
+      if (id && !next.some(output => output.deviceId === id)) {
+        stopForRouteChange('Saved output is unavailable or needs permission. Choose the headphone endpoint again.');
+        update({ output: { deviceId: '', label: '' } });
+      }
+      return next;
+    } catch (error) {
+      stopForRouteChange(error instanceof Error ? error.message : 'Could not enumerate audio outputs.');
+      return [];
+    }
+  };
+  useEffect(() => {
+    let mounted = true;
+    void enumerateOutputs().then(next => { if (mounted) setOutputs(next); }).catch(error => { if (mounted) setAudioError(error instanceof Error ? error.message : 'Audio device discovery failed.'); });
+    const changed = () => {
+      // Stop immediately while validating an OS device change: browsers may
+      // redirect a vanished endpoint before enumeration finishes.
+      stopForRouteChange('Audio devices changed. Playback stopped. Check the selected output before restarting.');
+      void enumerateOutputs().then(next => {
+        if (!mounted) return;
+        setOutputs(next);
+        if (!next.some(output => output.deviceId === prefRef.current.output.deviceId)) update({ output: { deviceId: '', label: '' } });
+      }).catch(() => { if (mounted) setOutputs([]); });
+    };
+    navigator.mediaDevices?.addEventListener('devicechange', changed);
+    return () => { mounted = false; navigator.mediaDevices?.removeEventListener('devicechange', changed); };
+  }, []);
+  const discoverOutputs = async () => {
+    stopForRouteChange(''); setDiscovering(true);
+    try {
+      const chosen = await revealOutputs(prefRef.current.output.deviceId);
+      const available = await enumerateOutputs(); setOutputs(available);
+      if (chosen) update({ output: chosen });
+      setAudioError(available.length ? '' : 'No named audio outputs are visible. Allow device access or use a browser with output routing support.');
+    } catch (error) {
+      setAudioError(error instanceof Error && error.name === 'NotAllowedError'
+        ? 'Device access was denied or cancelled. Allow audio device access (microphone permission in this browser) in this site’s permissions, then try again.'
+        : error instanceof Error ? error.message : 'Output discovery was not granted.');
+    }
+    finally { setDiscovering(false); }
+  };
+  useEffect(() => {
+    if (!playing) return;
+    try { engine.current.update(generator); }
+    catch (error) {
+      void engine.current.stop(true);
+      setPlaying(false);
+      setAudioError(error instanceof Error ? error.message : 'Unable to update test signal');
+    }
+  }, [generator, playing]);
+  useEffect(
+    () => () => {
+      playToken.current++;
+      void engine.current.stop();
+      response.current?.cancel();
+      crosstalk.current?.cancel();
+      distortion.current?.cancel();
+    },
+    [],
+  );
+  const togglePlayback = async () => {
+    if (response.current?.state.active || crosstalk.current?.state.active || distortion.current?.state.active) return;
+    const token = ++playToken.current;
+    if (playing || starting) {
+      setPlaying(false);
+      setStarting(false);
+      await engine.current.stop();
+      return;
+    }
+    setStarting(true);
+    setAudioError("");
+    try {
+      if (!routingSupported || !isExplicitOutputId(prefRef.current.output.deviceId)) throw new Error('Select a named headphone output before starting.');
+      const output = prefRef.current.output;
+      const available = await enumerateOutputs();
+      if (playToken.current !== token) return;
+      setOutputs(available);
+      if (!available.some(device => device.deviceId === output.deviceId)) {
+        throw new Error('Selected output is unavailable. Playback remains stopped.');
+      }
+      await engine.current.start(prefRef.current.generator, output.deviceId);
+      if (playToken.current !== token) return;
+      setOutputRate(engine.current.sampleRate);
+      setPlaying(true);
+    } catch (e) {
+      if (playToken.current !== token) return;
+      setAudioError(
+        e instanceof Error ? e.message : "Audio output could not start",
+      );
+      update({ output: { deviceId: '', label: '' } });
+    } finally {
+      if (playToken.current === token) setStarting(false);
+    }
+  };
+
+  useEffect(() => {
+    const watchdog = setInterval(() => { response.current?.watch(); crosstalk.current?.watch(); distortion.current?.watch(); }, 200);
+    const hidden = () => {
+      if (document.hidden) response.current?.fail('Page hidden. Measurement stopped; keep this page visible while measuring.');
+      if (document.hidden) distortion.current?.fail('Page hidden. Measurement stopped; keep this page visible while measuring.');
+      if (document.hidden) crosstalk.current?.fail('Page hidden. Measurement stopped; keep this page visible while measuring.');
+    };
+    document.addEventListener('visibilitychange', hidden);
+    return () => { clearInterval(watchdog); document.removeEventListener('visibilitychange', hidden); };
+  }, []);
+  const startResponse = async () => {
+    if (response.current?.state.active || crosstalk.current?.state.active || distortion.current?.state.active) return;
+    const token = ++playToken.current;
+    setPlaying(false); setStarting(false); setAudioError('');
+    await engine.current.stop(true);
+    try {
+      const output = prefRef.current.output;
+      const available = await enumerateOutputs();
+      if (playToken.current !== token) return;
+      setOutputs(available);
+      if (!routingSupported || !available.some(device => device.deviceId === output.deviceId))
+        throw new Error('Select the named output connected to the ADC before starting the measurement.');
+      const settings = prefRef.current.responseMode === 'multitone'
+        ? prefRef.current.multitone ?? defaults.multitone : prefRef.current.sweep;
+      if (!live.current.sampleRate || performance.now() - live.current.lastPacket > 500 ||
+          settings.channel >= live.current.channels)
+        throw new Error('A fresh live PCM1808 stream with the selected ADC channel is required.');
+      update({ source: 'device', frozen: false });
+      await response.current!.start(settings, output.deviceId, output.label, live.current.sampleRate);
+    } catch (error) { setAudioError(error instanceof Error ? error.message : 'Sweep could not start'); }
+  };
+
+  const startDistortion = async () => {
+    if (response.current?.state.active || crosstalk.current?.state.active || distortion.current?.state.active) return;
+    const token = ++playToken.current;
+    setPlaying(false); setStarting(false); setAudioError('');
+    await engine.current.stop(true);
+    try {
+      const output = prefRef.current.output, available = await enumerateOutputs();
+      if (playToken.current !== token) return;
+      setOutputs(available);
+      if (!routingSupported || !available.some(device => device.deviceId === output.deviceId)) throw new Error('Select the named output connected to the ADC.');
+      const settings = prefRef.current.distortion ?? defaultDistortion;
+      if (document.hidden || !live.current.sampleRate || performance.now() - live.current.lastPacket > 500 || settings.channel >= live.current.channels)
+        throw new Error('Keep this page visible with a fresh PCM1808 stream and the selected ADC channel.');
+      update({ source: 'device', frozen: false });
+      update({ channel: settings.channel });
+      await distortion.current!.start(settings, output.deviceId, output.label, live.current.sampleRate);
+    } catch (error) { setAudioError(error instanceof Error ? error.message : 'Distortion measurement could not start'); }
+  };
+
+  const startCrosstalk = async () => {
+    if (response.current?.state.active || crosstalk.current?.state.active || distortion.current?.state.active) return;
+    const token = ++playToken.current;
+    setPlaying(false); setStarting(false); setAudioError('');
+    await engine.current.stop(true);
+    try {
+      const output = prefRef.current.output, available = await enumerateOutputs();
+      if (playToken.current !== token) return;
+      setOutputs(available);
+      if (!routingSupported || !available.some(device => device.deviceId === output.deviceId)) throw new Error('Select the named stereo output connected to the ADC.');
+      if (document.hidden || !live.current.sampleRate || performance.now() - live.current.lastPacket > 500 || live.current.channels !== 2)
+        throw new Error('Keep this page visible with a fresh two-channel PCM1808 stream.');
+      update({ source: 'device', frozen: false });
+      await crosstalk.current!.start(prefRef.current.crosstalk ?? defaultCrosstalk, output.deviceId, output.label, live.current.sampleRate);
+    } catch (error) { setAudioError(error instanceof Error ? error.message : 'Separation measurement could not start'); }
+  };
+
+  useEffect(() => {
+    // Capture-health counters keep their own inexpensive 10 Hz cadence.
+    const tick = () => {
+      const stats = decoder.current.stats;
+      setPacketCount(stats.packets);
+      setGapCount(discontinuities.current);
+      setOverruns(stats.overruns);
+      setResyncBytes(stats.discardedBytes);
+      setLiveRate(live.current.sampleRate);
+      setChannels(live.current.channels);
+      setFrameCount(live.current.frames);
+      setLastPacketAge(
+        live.current.lastPacket
+          ? performance.now() - live.current.lastPacket
+          : Infinity,
+      );
+    };
+    tick();
+    const timer = setInterval(tick, 100);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    setSnapshot(null);
+  }, [prefs.source, prefs.channel, prefs.fftSize, prefs.decimations]);
+  useEffect(() => {
+    if (prefs.frozen) return;
+    const due = frameGate(restoreSpectrumFps(prefs.spectrumFps));
+    const analyzeFrame = () => {
+      const p = prefRef.current;
+      if (p.source === "loopback") {
+        setSnapshot(loopback.stream.snapshot(p.channel, p.fftSize));
+      } else {
+        const sampleRate = live.current.sampleRate;
+        if (
+          !sampleRate ||
+          p.channel >= live.current.channels
+        ) {
+          setSnapshot(null);
+          return;
+        }
+        setSnapshot(rings.current[p.channel].snapshot(p.fftSize, sampleRate));
+      }
+    };
+    let frame: number;
+    const tick = (now: number) => {
+      if (due(now)) analyzeFrame();
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [prefs.source, prefs.channel, prefs.fftSize, prefs.decimations, prefs.spectrumFps, prefs.frozen, loopback.stream]);
+  const readWaveform = useCallback(() => {
+    if (prefs.source === 'loopback') return loopback.stream.waveform(prefs.channel);
+    const { sampleRate, channels } = live.current;
+    return sampleRate && prefs.channel < channels ? rings.current[prefs.channel].waveform(sampleRate) : null;
+  }, [prefs.source, prefs.channel, loopback.stream]);
+  const metrics = snapshot?.analysis;
+  const sampleRate = prefs.source === "loopback" ? loopback.stream.rate : liveRate;
+  const sourceLabel = prefs.source === "loopback" ? "PC loopback" : "Device input";
+  const plotData = useMemo(() => snapshot
+    ? {
+        samples: snapshot.samples,
+        spectrumDb: snapshot.analysis.spectrumDb,
+        frequencies: snapshot.analysis.frequencies,
+        sampleRate: snapshot.sampleRate,
+      }
+    : null, [snapshot]);
+  const empty = prefs.frozen
+    ? "View paused · resume to inspect samples"
+    : prefs.source === "device"
+      ? prefs.channel >= channels && channels === 1
+        ? "Right channel unavailable · device is mono"
+        : bridge.status.state === "connected"
+          ? "Waiting for valid sample packets"
+          : "Connect a device or select PC loopback"
+      : loopback.error || (loopback.running
+        ? loopback.stream.channels === 1 && prefs.channel === 1 ? 'Right channel unavailable · output is mono' : `${loopback.phase} · waiting for PC audio`
+        : 'Select a playback device and start monitoring');
+  const outputState = playing
+    ? generator.muted
+      ? "Muted"
+      : "Playing"
+    : starting
+      ? "Starting"
+      : "Stopped";
+
+  const cdcConnected = bridge.online && bridge.status.state === 'connected';
+  const connectionNeedsDetails = !bridge.checking && !cdcConnected;
+  const connectionDetailsOpen = connectionNeedsDetails || prefs.connectionExpanded;
+
+  return (
+    <div className="app-shell split-workbench">
+      <header className="app-header">
+        <div className="brand">
+          <span className="brand-mark">
+            <Icon name="wave" />
+          </span>
+          <strong>DAC Sampler</strong>
+          <span className="brand-divider" />
+          <span className="brand-subtitle">Audio workbench</span>
+          <span className="prototype">PROTOTYPE</span>
+        </div>
+        <div className="header-connection" aria-label="Device connection">
+          <button className={`button small cdc-status ${bridge.checking ? '' : cdcConnected ? 'green-text' : 'amber-text'}`}
+            aria-label="CDC connection and capture health" aria-expanded={connectionDetailsOpen}
+            aria-controls="connection-drawer" aria-disabled={connectionNeedsDetails}
+            title={connectionNeedsDetails ? 'Connection details stay open until CDC reconnects' : `${bridge.checking ? 'Checking connection' : bridge.status.message} · Click for connection settings and capture health`}
+            onClick={() => { if (!connectionNeedsDetails) update({ connectionExpanded: !prefs.connectionExpanded }); }}>
+            <span className={`status-dot ${bridge.checking ? '' : cdcConnected ? 'green' : 'amber'}`} />
+            <span>{bridge.checking ? 'Checking connection' : !bridge.online ? 'Bridge offline' : cdcConnected ? 'CDC connected' : 'CDC disconnected'}</span>
+            {cdcConnected && bridge.status.port && <span className="cdc-port">{bridge.status.port}</span>}
+            <Icon name="usb" />
+          </button>
+          <button
+            className="button small icon-button"
+            onClick={() => {
+              void bridge.refresh();
+              bridge.reconnect();
+            }}
+            title="Rescan serial ports and reconnect the browser bridge"
+            aria-label="Rescan serial ports and reconnect"
+          >
+            <Icon name="refresh" />
+          </button>
+        </div>
+      </header>
+
+        <section id="connection-drawer" aria-label="Connection details" className={`connection-drawer${connectionNeedsDetails ? ' disconnected-details' : ''}`} hidden={!connectionDetailsOpen}>
+          <div className="connection-detail-status" role="status">
+            <strong className={bridge.checking ? '' : cdcConnected ? 'green-text' : 'amber-text'}>{bridge.checking ? 'Checking connection' : bridge.online ? 'Local bridge online' : 'Local bridge offline'}</strong>
+            <span>{bridge.checking ? 'Waiting for the local bridge to report device status.' : bridge.online ? bridge.status.message || 'Waiting for the USB CDC device.' : 'Start the Go bridge to reconnect. Connection details stay visible until CDC is connected.'}</span>
+          </div>
+        <form
+          className="connection-fields"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void bridge
+              .saveConfig(draft)
+              .then((ok) => setSaveNote(ok ? "Connection settings saved" : ""));
+          }}
+        >
+          <label className="field device-field">
+            <span>Serial device</span>
+            <Select aria-label="Serial device"
+              value={draft.port}
+              disabled={!bridge.loaded}
+              onValueChange={(value) => {
+                const port = bridge.ports.find(
+                  (p) => p.path === value,
+                );
+                setDraft((old) => ({
+                  ...old,
+                  port: value,
+                  serialNumber: port?.serialNumber ?? "",
+                  vid: port?.isUSB && port.vid ? port.vid : old.vid,
+                  pid: port?.isUSB && port.pid ? port.pid : old.pid,
+                }));
+                setSaveNote("");
+              }}
+              data-testid="serial-port"
+            >
+              <option value="">Auto detect matching USB device</option>
+              {draft.port &&
+                !bridge.ports.some((p) => p.path === draft.port) && (
+                  <option value={draft.port}>{draft.port} · unavailable</option>
+                )}
+              {bridge.ports.map((port) => (
+                <option key={port.path} value={port.path}>
+                  {port.path}
+                  {port.product ? ` · ${port.product}` : ""}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className="field narrow-field">
+            <span>VID</span>
+            <input
+              value={draft.vid}
+              maxLength={4}
+              placeholder="Any"
+              onChange={(e) => {
+                setDraft((o) => ({ ...o, vid: e.target.value.toUpperCase() }));
+                setSaveNote("");
+              }}
+              aria-label="USB vendor ID"
+            />
+          </label>
+          <label className="field narrow-field">
+            <span>PID</span>
+            <input
+              value={draft.pid}
+              maxLength={4}
+              placeholder="Any"
+              onChange={(e) => {
+                setDraft((o) => ({ ...o, pid: e.target.value.toUpperCase() }));
+                setSaveNote("");
+              }}
+              aria-label="USB product ID"
+            />
+          </label>
+          <label className="field serial-field">
+            <span>USB serial</span>
+            <input
+              value={draft.serialNumber}
+              placeholder="Any"
+              onChange={(e) => {
+                setDraft((o) => ({ ...o, serialNumber: e.target.value }));
+                setSaveNote("");
+              }}
+            />
+          </label>
+          <label className="field baud-field">
+            <span>Baud</span>
+            <input
+              type="number"
+              min="1"
+              max="4000000"
+              value={draft.baudRate}
+              onChange={(e) => {
+                setDraft((o) => ({ ...o, baudRate: Number(e.target.value) }));
+                setSaveNote("");
+              }}
+            />
+          </label>
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={draft.autoConnect}
+              onChange={(e) => {
+                setDraft((o) => ({ ...o, autoConnect: e.target.checked }));
+                setSaveNote("");
+              }}
+            />{" "}
+            Auto reconnect
+          </label>
+          <button
+            className="button small"
+            type="submit"
+            disabled={!bridge.loaded}
+          >
+            Apply
+          </button>
+        </form>
+        <div className="connection-help">
+          <span className={bridge.error ? "amber-text" : ""}>
+            {bridge.error
+              ? bridge.online
+                ? bridge.error
+                : "Start the Go bridge to discover USB devices. This page will reconnect automatically."
+              : saveNote ||
+                "0483:5740 matches the sampler firmware. Select your device or adjust its IDs."}
+          </span>
+          <span>
+            {bridge.ports.length} serial{" "}
+            {bridge.ports.length === 1 ? "port" : "ports"} found
+          </span>
+        </div>
+          <section className="stream-panel">
+            <div className="eyebrow">DEVICE STREAM</div>
+            <h2>Capture health</h2>
+            <dl>
+              <div>
+                <dt>Source</dt>
+                <dd>{bridge.status.port || "No device"}</dd>
+              </div>
+              <div>
+                <dt>USB received</dt>
+                <dd>{bytes(bridge.status.bytesReceived)}</dd>
+              </div>
+              <div>
+                <dt>Decoded packets</dt>
+                <dd>{packetCount.toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt>Sample frames</dt>
+                <dd>{frameCount.toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt>Channels</dt>
+                <dd>{channels || "—"}</dd>
+              </div>
+              <div>
+                <dt>Discontinuities</dt>
+                <dd className={gapCount ? "amber-text" : ""}>{gapCount}</dd>
+              </div>
+              <div>
+                <dt>MCU overruns</dt>
+                <dd className={overruns ? "amber-text" : ""}>{overruns}</dd>
+              </div>
+              <div>
+                <dt>Resync discarded</dt>
+                <dd className={resyncBytes ? "amber-text" : ""}>
+                  {bytes(resyncBytes)}
+                </dd>
+              </div>
+              <div>
+                <dt>Bridge dropped</dt>
+                <dd className={bridge.status.droppedBytes ? "amber-text" : ""}>
+                  {bytes(bridge.status.droppedBytes)}
+                </dd>
+              </div>
+            </dl>
+            <div className="small-note">
+              PC loopback is excluded from all device counters and measurements.
+            </div>
+          </section>
+          <section className="prototype-note">
+            <span className="eyebrow">MEASUREMENT NOTES</span>
+            <p>
+              Levels are relative to digital full scale. The sweep measures the
+              complete output/cable/ADC path relative to 1 kHz, without voltage calibration.
+            </p>
+            <p>Playback and ADC clocks are independent.</p>
+          </section>
+        </section>
+
+      <main className="workspace">
+        <SplitPane className="workspace-split" axis={compact ? 'vertical' : 'horizontal'}
+          firstMin={compact ? 340 : 400} secondMin={compact ? 160 : 340}
+          ratio={1 - (compact ? prefs.compactWorkspaceRatio : prefs.workspaceRatio)}
+          onChange={ratio => update(compact ? { compactWorkspaceRatio: 1 - ratio } : { workspaceRatio: 1 - ratio })}
+          label="Measurement and live monitor sizes"
+          second={<section className="measurement-pane workspace-area measurement-area" aria-label="Measurements">
+            <div className="area-heading"><h1>Measurements</h1></div>
+            <div className="measurement-tabs" role="tablist" aria-label="Measurement type"
+              onKeyDown={event => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const tabs = ['response', 'separation', 'distortion'] as const;
+                const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[2]
+                  : tabs[(tabs.indexOf(prefs.measurementTab) + (event.key === 'ArrowRight' ? 1 : 2)) % tabs.length];
+                update({ measurementTab: next });
+                document.getElementById(`${next}-tab`)?.focus();
+              }}>
+              <button role="tab" id="response-tab" aria-controls="response-page" aria-selected={prefs.measurementTab === 'response'}
+                tabIndex={prefs.measurementTab === 'response' ? 0 : -1}
+                onClick={() => update({ measurementTab: 'response' })}>Frequency response{responseState.active ? ` · ${responseState.progress}/${responseState.total}` : ''}</button>
+              <button role="tab" id="separation-tab" aria-controls="separation-page" aria-selected={prefs.measurementTab === 'separation'}
+                tabIndex={prefs.measurementTab === 'separation' ? 0 : -1}
+                onClick={() => update({ measurementTab: 'separation' })}>Separation{crosstalkState.active ? ` · ${crosstalkState.progress}/${crosstalkState.total}` : ''}</button>
+              <button role="tab" id="distortion-tab" aria-controls="distortion-page" aria-selected={prefs.measurementTab === 'distortion'}
+                tabIndex={prefs.measurementTab === 'distortion' ? 0 : -1}
+                onClick={() => update({ measurementTab: 'distortion' })}>Distortion{distortionState.active ? ` · ${distortionState.progress}/${distortionState.total}` : ''}</button>
+            </div>
+            <div className="measurement-scroll">
+              <div role="tabpanel" id="response-page" aria-labelledby="response-tab" hidden={prefs.measurementTab !== 'response'}>
+          <ResponsePanel settings={responseSettings}
+            outputReady={routingSupported && !!selectedOutput} onSetupOutput={() => setOutputSetupOpen(true)}
+            mode={responseMode} onModeChange={responseMode => update({ responseMode })}
+            view={prefs.responseView ?? defaults.responseView} onViewChange={responseView => update({ responseView })}
+            updateSettings={patch => responseMode === 'multitone'
+              ? update({ multitone: restoreSweep({ ...prefRef.current.multitone ?? defaults.multitone, ...patch }) })
+              : update({ sweep: restoreSweep({ ...prefRef.current.sweep, ...patch }) })}
+            active={responseState.active} phase={responseState.phase}
+            progress={responseState.progress} total={responseState.total}
+            currentHz={responseState.currentHz} result={responseState.rows} error={responseState.error}
+            resultLabel={responseState.resultLabel} outputLabel={prefs.output.label}
+            resultStartHz={responseState.startHz} resultEndHz={responseState.endHz}
+            captureProgress={responseState.captureProgress} captureTotal={responseState.captureTotal} detail={responseState.detail}
+            onStart={() => void startResponse()} onStop={() => response.current?.cancel()}
+            canStart={!distortionState.active && !crosstalkState.active && routingSupported && !!selectedOutput && !discovering && bridge.status.state === 'connected' && lastPacketAge < 500 && responseSettings.channel < channels} />
+              </div>
+              <div role="tabpanel" id="separation-page" aria-labelledby="separation-tab" hidden={prefs.measurementTab !== 'separation'}>
+          <CrosstalkPanel settings={prefs.crosstalk ?? defaultCrosstalk}
+            outputReady={routingSupported && !!selectedOutput} onSetupOutput={() => setOutputSetupOpen(true)}
+            updateSettings={patch => update({ crosstalk: restoreCrosstalk({ ...prefRef.current.crosstalk ?? defaultCrosstalk, ...patch }) })}
+            state={crosstalkState} onStart={() => void startCrosstalk()} onStop={() => crosstalk.current?.cancel()} outputLabel={prefs.output.label}
+            canStart={!distortionState.active && !responseState.active && routingSupported && !!selectedOutput && !discovering && bridge.status.state === 'connected' && lastPacketAge < 500 && channels === 2} />
+              </div>
+              <div role="tabpanel" id="distortion-page" aria-labelledby="distortion-tab" hidden={prefs.measurementTab !== 'distortion'}>
+                <DistortionPanel settings={prefs.distortion ?? defaultDistortion}
+                  updateSettings={patch => update({ distortion: restoreDistortion({ ...prefRef.current.distortion ?? defaultDistortion, ...patch }) })}
+                  state={distortionState} outputLabel={prefs.output.label}
+                  outputReady={routingSupported && !!selectedOutput} onSetupOutput={() => setOutputSetupOpen(true)}
+                  onStart={() => void startDistortion()} onStop={() => distortion.current?.cancel()}
+                  canStart={!responseState.active && !crosstalkState.active && routingSupported && !!selectedOutput && !discovering && bridge.status.state === 'connected' && lastPacketAge < 500 && (prefs.distortion ?? defaultDistortion).channel < channels} />
+              </div>
+            </div>
+          </section>}
+          first={<div className="monitor-column workspace-area monitor-area">
+            <section className="analyzer live-monitor" aria-label="Live audio monitor">
+          <div className="workspace-heading area-heading">
+            <h1>Live monitor &amp; signal</h1>
+            <div className="workspace-tools">
+              <div className="segmented" aria-label="Analyzer source">
+                {(["device", "loopback"] as const).map((source) => (
+                  <button
+                    key={source}
+                    className={prefs.source === source ? "selected" : ""}
+                    onClick={() => update({ source, loopbackMonitoring: source === 'loopback' })}
+                    data-testid={`source-${source}`}
+                  >
+                    {source === "device" ? "Device input" : "PC loopback"}
+                  </button>
+                ))}
+              </div>
+              <button
+                className={`button icon-button ${prefs.frozen ? "active" : ""}`}
+                onClick={() => update({ frozen: !prefs.frozen })}
+                title={
+                  prefs.frozen ? "Resume analyzer view" : "Pause analyzer view"
+                }
+                aria-label={
+                  prefs.frozen ? "Resume analyzer view" : "Pause analyzer view"
+                }
+              >
+                <Icon name={prefs.frozen ? "play" : "pause"} />
+              </button>
+            </div>
+          </div>
+          {prefs.source === 'loopback' && <div className="loopback-routing" aria-label="PC loopback controls">
+            <div className="loopback-controls">
+              <Select aria-label="Loopback playback device" value={prefs.loopbackDevice?.id ?? ''}
+                title={prefs.loopbackDevice?.name || 'Choose the playback device to monitor'}
+                onValueChange={id => { const device = loopback.devices.find(d => d.id === id); update({ loopbackDevice: { id, name: device?.name ?? '' } }); }}>
+                <option value="">Choose output to monitor</option>
+                {prefs.loopbackDevice?.id && !loopback.devices.some(d => d.id === prefs.loopbackDevice.id) && <option value={prefs.loopbackDevice.id}>{prefs.loopbackDevice.name} · unavailable</option>}
+                {loopback.devices.map(device => <option key={device.id} value={device.id}>{device.name}{device.default ? ' · Windows default' : ''}</option>)}
+              </Select>
+              <button className={`button small ${loopback.running ? 'stop-button' : 'primary'}`}
+                disabled={!loopback.running && (!prefs.loopbackDevice?.id || loopback.loading || !loopback.devices.some(d => d.id === prefs.loopbackDevice.id))}
+                onClick={() => update({ loopbackMonitoring: !loopback.running })}>{loopback.running ? 'Stop monitoring' : 'Start monitoring'}</button>
+              <button className="button icon-button" onClick={loopback.refresh} disabled={loopback.loading} title="Refresh loopback devices" aria-label="Refresh loopback devices"><Icon name="refresh" /></button>
+            </div>
+            <p role="status" className={loopback.error ? 'loopback-error' : ''}>{loopback.error || `${loopback.phase} · Digital playback mix; no microphone or ADC. ${loopback.stream.channels > 2 ? 'Showing the first two channels.' : 'Listening output is unchanged.'}`}</p>
+          </div>}
+          <div className="source-notice">
+            <span className="notice-dot" />
+            <strong>
+              {prefs.source === "loopback" ? "PC LOOPBACK" : "LIVE DEVICE"}
+            </strong>
+            <span>
+              {prefs.source === "loopback"
+                ? "Digital audio from the selected Windows playback device. Separate from MCU measurements."
+                : snapshot
+                  ? lastPacketAge > 1500
+                    ? "No recent samples · showing last captured block"
+                    : "Uncalibrated digital samples from the USB bridge."
+                  : "Waiting for live DSMP sample packets from the MCU."}
+            </span>
+          </div>
+          <div className="metrics">
+            <div className="metric">
+              <span>RMS level</span>
+              <strong>
+                {db(metrics?.rmsDb)}
+                <small>dBFS</small>
+              </strong>
+            </div>
+            <div className="metric">
+              <span>Peak level</span>
+              <strong>
+                {db(metrics?.peakDb)}
+                <small>dBFS</small>
+              </strong>
+            </div>
+            <div className="metric">
+              <span>Dominant tone</span>
+              <strong>
+                {hz(metrics?.dominantFrequency)}
+                <small>Hz</small>
+              </strong>
+            </div>
+            <div className="metric">
+              <span>Sample rate</span>
+              <strong>
+                {sampleRate ? (sampleRate / 1000).toFixed(1) : "—"}
+                <small>kHz</small>
+              </strong>
+            </div>
+            <div className="metric">
+              <span>Clipped samples</span>
+              <strong className={metrics?.clippedSamples ? "amber-text" : ""}>
+                {metrics?.clippedSamples ?? "—"}
+                <small>/ block</small>
+              </strong>
+            </div>
+          </div>
+
+          <section className="chart-card spectrum-card">
+            <div className="chart-heading">
+              <div>
+                <h2>Amplitude spectrum</h2>
+                <span>Hann window · {(prefs.decimations ?? DEFAULT_DECIMATIONS) ? 'multiresolution amplitude' : 'single-sided amplitude'}</span>
+              </div>
+              <div className="chart-controls">
+                <div className="channel-control">
+                  <span>Channel</span>
+                  <div className="segmented compact" role="group" aria-label="Analyzer channel">
+                    <button
+                      className={prefs.channel === 0 ? "selected" : ""}
+                      aria-pressed={prefs.channel === 0}
+                      onClick={() => update({ channel: 0 })}
+                    >
+                      Left / mono
+                    </button>
+                    <button
+                      className={prefs.channel === 1 ? "selected" : ""}
+                      aria-pressed={prefs.channel === 1}
+                      onClick={() => update({ channel: 1 })}
+                    >
+                      Right
+                    </button>
+                  </div>
+                </div>
+                <label>
+                  FFT
+                  <Select aria-label="FFT"
+                    value={prefs.fftSize}
+                    onValueChange={(value) =>
+                      update({ fftSize: Number(value) })
+                    }
+                  >
+                    {[1024, 2048, 4096, 8192, 16384].map((n) => (
+                      <option key={n} value={n}>
+                        {n.toLocaleString()}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label title="Each stage halves the sample rate for a finer, slower bass band. High frequencies retain the original FFT.">
+                  Decimations
+                  <Select aria-label="Decimations" value={prefs.decimations ?? DEFAULT_DECIMATIONS}
+                    onValueChange={value => update({ decimations: Number(value) })}>
+                    {Array.from({ length: MAX_DECIMATIONS + 1 }, (_, n) => <option key={n} value={n}>{n === 0 ? '0 · Off' : n}</option>)}
+                  </Select>
+                </label>
+                <label className="graph-refresh" title="Spectrum analysis and refresh rate. Higher rates use more CPU; waveform FPS is independent.">
+                  FPS
+                  <Select aria-label="Spectrum FPS" value={prefs.spectrumFps ?? 10}
+                    onValueChange={value => update({ spectrumFps: restoreSpectrumFps(Number(value)) })}>
+                    {GRAPH_FPS.map(fps => <option key={fps} value={fps}>{fps}</option>)}
+                  </Select>
+                </label>
+                <div className="segmented compact">
+                  <button
+                    className={prefs.logarithmic ? "selected" : ""}
+                    onClick={() => update({ logarithmic: true })}
+                  >
+                    Log
+                  </button>
+                  <button
+                    className={!prefs.logarithmic ? "selected" : ""}
+                    onClick={() => update({ logarithmic: false })}
+                  >
+                    Linear
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="axis-label">dBFS</div>
+            <Plot
+              kind="spectrum"
+              data={plotData}
+              logarithmic={prefs.logarithmic}
+              windowMs={prefs.windowMs}
+              empty={empty}
+            />
+            <div className="chart-caption">
+              <span className="legend">
+                <i /> {sourceLabel} · {prefs.channel === 0 ? "L" : "R"}
+              </span>
+              <span>
+                {snapshot
+                  ? `${snapshot.bassBinHz.toFixed(2)} Hz / bin${snapshot.effectiveDecimations ? ' bass' : ''} · ${(snapshot.bassWindowSeconds * 1000).toFixed(0)} ms window`
+                  : 'Waiting for spectrum'}
+                {snapshot && snapshot.effectiveDecimations < (prefs.decimations ?? DEFAULT_DECIMATIONS)
+                  ? ` · Filling bass ${snapshot.effectiveDecimations}/${prefs.decimations ?? DEFAULT_DECIMATIONS}` : ''}
+                <span className="caption-separator">·</span>Frequency / Hz
+              </span>
+            </div>
+          </section>
+
+          <section className="chart-card waveform-card">
+            <div className="chart-heading">
+              <div>
+                <h2>Waveform</h2>
+                <span>Normalized sample amplitude</span>
+              </div>
+              <div className="chart-controls">
+                <label title="Display magnification only; recorded samples and audio volume are unchanged.">
+                  Vertical
+                  <Select aria-label="Vertical" value={prefs.waveformZoom ?? 0} onValueChange={value => update({ waveformZoom: Number(value) })}>
+                    {waveformZooms.map(zoom => <option key={zoom} value={zoom}>{zoom === 0 ? 'Auto-fit' : `${zoom}×`}</option>)}
+                  </Select>
+                </label>
+                <label>
+                  Time span
+                  <Select aria-label="Time span"
+                    value={prefs.windowMs}
+                    onValueChange={(value) =>
+                      update({ windowMs: Number(value) })
+                    }
+                  >
+                    {WAVEFORM_WINDOWS_MS.map((n) => (
+                      <option key={n} value={n}>
+                        {n === 1000 ? '1 s' : `${n} ms`}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="graph-refresh" title="Waveform refresh rate, independent of spectrum FPS.">
+                  FPS
+                  <Select aria-label="Waveform FPS" value={prefs.waveformFps}
+                    onValueChange={value => update({ waveformFps: restoreWaveformFps(Number(value)) })}>
+                    {GRAPH_FPS.map(fps => <option key={fps} value={fps}>{fps}</option>)}
+                  </Select>
+                </label>
+              </div>
+            </div>
+            <WaveformPlot
+              key={`${prefs.source}:${prefs.channel}:${prefs.decimations}:${prefs.source === 'loopback' ? prefs.loopbackDevice.id : ''}`}
+              read={readWaveform}
+              fps={prefs.waveformFps}
+              frozen={prefs.frozen}
+              windowMs={prefs.windowMs}
+              waveformZoom={prefs.waveformZoom ?? 0}
+              empty={empty}
+            />
+            <div className="chart-caption">
+              <span className="legend blue">
+                <i /> {sourceLabel} · {prefs.channel === 0 ? "L" : "R"}
+              </span>
+              <span>Time / ms</span>
+            </div>
+          </section>
+            </section>
+            <section className="generator-panel">
+            <div className="panel-heading">
+              <div>
+                <div className="eyebrow">GENERATOR</div>
+                <h2>Test signal</h2>
+              </div>
+              <span
+                className={`output-badge ${playing && !generator.muted ? "playing" : ""}`}
+              >
+                {responseState.active || crosstalkState.active || distortionState.active ? 'Measurement output' : outputState}
+              </span>
+            </div>
+            <p className="panel-description">Computer audio output</p>
+            <div className="wave-picker" aria-label="Waveform">
+              {waves.map((wave) => (
+                <button
+                  key={wave}
+                  className={generator.wave === wave ? "selected" : ""}
+                  onClick={() => updateGenerator({ wave })}
+                  title={wave === "noise" ? "Band-limited white or pink noise" : wave}
+                  data-testid={`wave-${wave}`}
+                >
+                  <WaveIcon wave={wave} />
+                  <span>
+                    {wave === "sawtooth"
+                      ? "Saw"
+                      : wave.charAt(0).toUpperCase() + wave.slice(1)}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="generator-mode-controls">
+            <div className="noise-controls" aria-hidden={generator.wave !== 'noise'} inert={generator.wave !== 'noise'}>
+              <div className="segmented compact" role="group" aria-label="Noise color">
+                {(['white', 'pink'] as const).map(noiseColor => <button key={noiseColor}
+                  aria-pressed={(generator.noiseColor ?? 'white') === noiseColor}
+                  className={(generator.noiseColor ?? 'white') === noiseColor ? 'selected' : ''}
+                  onClick={() => updateGenerator({ noiseColor })}>{noiseColor === 'white' ? 'White' : 'Pink'}</button>)}
+              </div>
+              <label className="generator-field"><span>Low</span><div className="unit-input">
+                <NumberEditor value={generator.noiseLowHz ?? 20} min={20} max={(generator.noiseHighHz ?? 20000) - 1}
+                  step={100} fine={1} onCommit={noiseLowHz => updateGenerator({ noiseLowHz })} testId="noise-low" />
+                <span>Hz</span></div></label>
+              <label className="generator-field"><span>High</span><div className="unit-input">
+                <NumberEditor value={generator.noiseHighHz ?? 20000} min={(generator.noiseLowHz ?? 20) + 1} max={20000}
+                  step={100} fine={1} onCommit={noiseHighHz => updateGenerator({ noiseHighHz })} testId="noise-high" />
+                <span>Hz</span></div></label>
+            </div>
+            <div className="tone-controls" aria-hidden={generator.wave === 'noise'} inert={generator.wave === 'noise'}>
+              <label className="generator-field">
+                <span>Frequency</span>
+                <div className="unit-input">
+                  <NumberEditor
+                    value={generator.frequency}
+                    min={20}
+                    max={20000}
+                    step={100}
+                    fine={1}
+                    onCommit={(frequency) => updateGenerator({ frequency })}
+                    testId="generator-frequency"
+                  />
+                  <span>Hz</span>
+                </div>
+              </label>
+              <div className="preset-frequencies">
+                {[100, 1000, 10000].map((value) => (
+                  <button
+                    key={value}
+                    className={generator.frequency === value ? "selected" : ""}
+                    onClick={() => updateGenerator({ frequency: value })}
+                  >
+                    {value >= 1000 ? `${value / 1000}k` : value} Hz
+                  </button>
+                ))}
+              </div>
+            </div>
+            </div>
+            <div className="generator-controls">
+              <label className="generator-field level-field">
+                <span>Peak level</span>
+                <div className="unit-input">
+                  <NumberEditor
+                    value={generator.level}
+                    min={-90}
+                    max={0}
+                    step={1}
+                    fine={0.1}
+                    onCommit={(level) => updateGenerator({ level })}
+                    testId="generator-level"
+                  />
+                  <span>dBFS</span>
+                </div>
+              </label>
+              <input
+                className="level-slider"
+                aria-label="Generator peak level"
+                type="range"
+                min="-90"
+                max="0"
+                step="1"
+                value={generator.level}
+                onChange={(e) =>
+                  updateGenerator({ level: Number(e.target.value) })
+                }
+              />
+              <div className="range-labels">
+                <span>−90</span>
+                <span>−45</span>
+                <span>0 dBFS</span>
+              </div>
+            </div>
+            <div className="output-routing">
+              <div className="field"><span className="output-route-label">Playback output{!selectedOutput && <span className="output-route-status">{prefs.output.deviceId ? 'Unavailable' : 'Setup needed'}</span>}</span><div className="output-route-row"><Select aria-label="Playback output"
+                value={prefs.output.deviceId}
+                disabled={!routingSupported || discovering}
+                title={prefs.output.label || 'Choose the named headphone endpoint wired to the ADC'}
+                onValueChange={selectOutput} data-testid="audio-output-device">
+                <option value="">Choose a named output…</option>
+                {prefs.output.deviceId && !selectedOutput && <option value={prefs.output.deviceId}>{prefs.output.label || 'Saved output'}</option>}
+                {outputs.map(output => <option key={output.deviceId} value={output.deviceId}>{output.label}</option>)}
+              </Select><button className={`button small output-setup-button ${!selectedOutput ? 'primary' : ''}`} onClick={() => setOutputSetupOpen(true)}>Set up output</button></div></div>
+
+            </div>
+            <div className="output-buttons">
+              <button
+                className={`button output-button ${playing || starting ? "stop-button" : "primary"}`}
+                onClick={() => void togglePlayback()}
+                disabled={responseState.active || crosstalkState.active || distortionState.active || (!playing && !starting && (!routingSupported || !selectedOutput || discovering))}
+                data-testid="audio-toggle"
+              >
+                <Icon name={playing || starting ? "stop" : "play"} />
+                {playing || starting ? "Stop output" : "Start output"}
+              </button>
+              <button
+                className={`button icon-button mute-button ${generator.muted ? "active" : ""}`}
+                title={
+                  generator.muted ? "Unmute audio output" : "Mute audio output"
+                }
+                aria-label={
+                  generator.muted ? "Unmute audio output" : "Mute audio output"
+                }
+                aria-pressed={generator.muted}
+                disabled={responseState.active || crosstalkState.active || distortionState.active}
+                onClick={() => updateGenerator({ muted: !generator.muted })}
+              >
+                <Icon name={generator.muted ? "mute" : "volume"} />
+              </button>
+            </div>
+            {!selectedOutput && <p className="output-missing-hint">{!routingSupported ? 'This browser cannot select an output. Open setup for guidance.' : outputs.length ? 'Choose the output wired to the ADC. Use Set up output for device access.' : 'No outputs available. Use Set up output to grant device access and choose a device.'}</p>}
+            <details className="generator-more" open={prefs.generatorExpanded}
+              onToggle={event => { const open = event.currentTarget.open; if (open !== prefs.generatorExpanded) update({ generatorExpanded: open }); }}>
+              <summary>Output details</summary>
+              <div className="output-route-actions"><button className="button small" onClick={() => void refreshOutputs()} disabled={!routingSupported || discovering} title="Refresh audio output devices"><Icon name="refresh" /> Refresh output devices</button></div>
+              <p className="small-note">{!routingSupported ? 'Output routing is unsupported in this browser. Playback is disabled; no default-device fallback.' : outputChooserSupported() ? 'Choose the headphone endpoint connected to the ADC. System-default aliases are excluded.' : 'Device discovery may ask for microphone permission to reveal output names. The input is released immediately; nothing is recorded.'}</p>
+            <div className="generator-details">
+              <div>
+                <span>Output device</span>
+                <strong className="output-device-label" title={prefs.output.label}>{prefs.output.label || 'No output selected'}</strong>
+              </div>
+              <div>
+                <span>Playback clock</span>
+                <strong>
+                  {outputRate
+                    ? `${(outputRate / 1000).toFixed(1)} kHz`
+                    : "Set when started"}
+                </strong>
+              </div>
+            </div>
+            <p className="generator-note">
+              Output starts only when you press Start. PC loopback monitors existing
+              playback independently. Device changes stop test playback;
+              there is no automatic default-device fallback.
+            </p>
+            </details>
+            {audioError && (
+              <p className="inline-error" role="alert">
+                {audioError}
+              </p>
+            )}
+          </section>
+          </div>}
+        />
+      </main>
+      <OutputSetup open={outputSetupOpen} onClose={() => setOutputSetupOpen(false)} supported={routingSupported}
+        chooser={outputChooserSupported()} busy={discovering} outputs={outputs} selectedId={prefs.output.deviceId}
+        savedLabel={prefs.output.label} error={audioError} onDiscover={() => void discoverOutputs()} onSelect={selectOutput} />
+      <footer>
+        <span>
+          <span
+            className={`status-dot ${prefs.source === "loopback" ? "blue" : snapshot ? "green" : ""}`}
+          />
+          {prefs.source === "loopback"
+            ? `PC loopback · ${loopback.phase.toLowerCase()}`
+            : snapshot
+              ? "Device samples"
+              : "Device mode · waiting for samples"}
+          {prefs.frozen ? " · view paused" : ""}
+        </span>
+        <span className="footer-center">
+          {storageError ||
+            "Preferences saved locally · audio output never starts automatically"}
+        </span>
+        <span>PCM1808 / STM32U585</span>
+      </footer>
+    </div>
+  );
+}
+
+function WaveIcon({ wave }: { wave: Wave }) {
+  const path = {
+    sine: "M1 14C5 14 5 3 9 3S13 25 17 25 21 14 25 14",
+    triangle: "M1 14 7 3 19 25 25 14",
+    square: "M1 22V5h12v17h12V5",
+    sawtooth: "M1 23 13 4v19L25 4",
+    noise:
+      "M1 14 3 8 5 18 7 4 9 22 11 11 13 17 15 5 17 24 19 10 21 20 23 6 25 14",
+  }[wave];
+  return (
+    <svg
+      viewBox="0 0 26 28"
+      width="26"
+      height="28"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={path} />
+    </svg>
+  );
+}

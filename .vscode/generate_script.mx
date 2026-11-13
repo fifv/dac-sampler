@@ -1,0 +1,3 @@
+config load d:\Documents\_stm32\_STM32CubeMX\teleop-lora\teleop.ioc
+project generate d:\Documents\_stm32\_STM32CubeMX\teleop-lora
+exit

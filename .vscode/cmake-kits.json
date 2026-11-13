@@ -1,0 +1,10 @@
+[
+    {
+        "name": "STM32CubeCLT - GNU",
+        "toolchainFile": "cmake/gcc-arm-none-eabi.cmake"
+    },
+    {
+        "name": "STM32CubeCLT - Clang",
+        "toolchainFile": "cmake/starm-clang.cmake",
+    },
+]

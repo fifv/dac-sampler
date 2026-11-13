@@ -1,0 +1,162 @@
+{
+  "binary": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dax3_swc_aposvc.inf_amd64_53c4ecf8d0cb8069\\DolbyAPOvlldp.dll",
+  "sha256": "25b8bc3d72b73e9f862580cf2104b30eb28424644842c25806bf7d3572163ca8",
+  "sample_rate": 48000,
+  "scope": "Isolated filter bank, plus low-level limiter delay test; not Windows endpoint latency.",
+  "blocks": {
+    "48": {
+      "complex_fft_size": 64,
+      "partitions": 5,
+      "bands": 20,
+      "analysis_overlap_samples": 4,
+      "synthesis_carry_samples": 80,
+      "model_errors": {
+        "flat": 1.6173651910811326e-08,
+        "optimizer": 1.9334060651077234e-08,
+        "random_static": 1.447508862773006e-08,
+        "changing_each_block": 1.6969222249585414e-08
+      },
+      "superposition_error": 6.220756933124393e-08,
+      "all_block_positions_max_impulse_difference": 2.1059162413905597e-06,
+      "all_block_positions_max_phase_difference_deg": 0.0013154612360906605,
+      "all_block_positions_max_magnitude_difference_db": 0.0001725859808329706,
+      "bank_peak_samples": 36,
+      "limiter_additional_samples": 12,
+      "bank_plus_limiter_peak_samples": 48,
+      "bank_plus_limiter_peak_ms": 1,
+      "limiter_pure_delay_error_at_test_level": 0.0,
+      "max_abs_phase_relative_to_36_sample_delay_deg": 0.6019963423707035,
+      "group_delay_samples_min": 35.84047514740391,
+      "group_delay_samples_max": 36.08851438617996,
+      "symmetry_error_about_sample_36": 0.0035258373245596886,
+      "peak_tail_after_sample_72": 0.0001674028462730348,
+      "samples": [
+        {
+          "hz": 20,
+          "gain_db": 0.00012904081234784497,
+          "residual_phase_deg": -6.142725689951786e-05,
+          "group_delay_samples": 36.00042469985185
+        },
+        {
+          "hz": 100,
+          "gain_db": 0.0001338208960981919,
+          "residual_phase_deg": -0.0004202051650383631,
+          "group_delay_samples": 36.00081321224462
+        },
+        {
+          "hz": 1000,
+          "gain_db": -0.00028137239724674846,
+          "residual_phase_deg": 0.0022784734355384387,
+          "group_delay_samples": 35.996049749150636
+        },
+        {
+          "hz": 3000,
+          "gain_db": 0.12643628797163503,
+          "residual_phase_deg": 0.4333164299204915,
+          "group_delay_samples": 36.011723595814786
+        },
+        {
+          "hz": 5000,
+          "gain_db": 0.3895397366993994,
+          "residual_phase_deg": 0.37939140735714494,
+          "group_delay_samples": 35.98395533703549
+        },
+        {
+          "hz": 10000,
+          "gain_db": 0.7444363708000594,
+          "residual_phase_deg": -0.0001179521354854385,
+          "group_delay_samples": 35.99939997215633
+        },
+        {
+          "hz": 16000,
+          "gain_db": 0.9403264770523423,
+          "residual_phase_deg": -0.00015549101307455124,
+          "group_delay_samples": 36.000170111378466
+        },
+        {
+          "hz": 20000,
+          "gain_db": 0.9943879844986027,
+          "residual_phase_deg": 0.0004436162412901426,
+          "group_delay_samples": 36.00046088360595
+        }
+      ]
+    },
+    "64": {
+      "complex_fft_size": 80,
+      "partitions": 4,
+      "bands": 20,
+      "analysis_overlap_samples": 4,
+      "synthesis_carry_samples": 96,
+      "model_errors": {
+        "flat": 1.4570605756658583e-08,
+        "optimizer": 1.7484671925582784e-08,
+        "random_static": 1.4665793059143173e-08,
+        "changing_each_block": 2.3960046280357972e-08
+      },
+      "superposition_error": 6.331821649158478e-08,
+      "all_block_positions_max_impulse_difference": 7.152557373046875e-07,
+      "all_block_positions_max_phase_difference_deg": 0.00044965602660615884,
+      "all_block_positions_max_magnitude_difference_db": 0.0001026902843246035,
+      "bank_peak_samples": 36,
+      "limiter_additional_samples": 12,
+      "bank_plus_limiter_peak_samples": 48,
+      "bank_plus_limiter_peak_ms": 1,
+      "limiter_pure_delay_error_at_test_level": 0.0,
+      "max_abs_phase_relative_to_36_sample_delay_deg": 0.6103012137079253,
+      "group_delay_samples_min": 35.837004916097,
+      "group_delay_samples_max": 36.09423735020337,
+      "symmetry_error_about_sample_36": 0.003524098079651594,
+      "peak_tail_after_sample_72": 0.00015449099009856582,
+      "samples": [
+        {
+          "hz": 20,
+          "gain_db": -7.006773203639093e-06,
+          "residual_phase_deg": 8.8985891892768e-06,
+          "group_delay_samples": 35.99994426504345
+        },
+        {
+          "hz": 100,
+          "gain_db": -1.6398853119326745e-06,
+          "residual_phase_deg": 1.7280152042848127e-05,
+          "group_delay_samples": 36.00003725276038
+        },
+        {
+          "hz": 1000,
+          "gain_db": 2.7888929837943748e-05,
+          "residual_phase_deg": 0.0020675821075968838,
+          "group_delay_samples": 35.998448544990765
+        },
+        {
+          "hz": 3000,
+          "gain_db": 0.1264069998576015,
+          "residual_phase_deg": 0.435269474338494,
+          "group_delay_samples": 36.00706109366427
+        },
+        {
+          "hz": 5000,
+          "gain_db": 0.3912040554872534,
+          "residual_phase_deg": 0.39009298463052733,
+          "group_delay_samples": 35.993384443642654
+        },
+        {
+          "hz": 10000,
+          "gain_db": 0.7450692630920224,
+          "residual_phase_deg": 0.001017578323663853,
+          "group_delay_samples": 36.00192099035203
+        },
+        {
+          "hz": 16000,
+          "gain_db": 0.9403447328464588,
+          "residual_phase_deg": 0.0004892766686530621,
+          "group_delay_samples": 35.9998903225563
+        },
+        {
+          "hz": 20000,
+          "gain_db": 0.9943336889640609,
+          "residual_phase_deg": -0.0004847601090001116,
+          "group_delay_samples": 35.99978494033849
+        }
+      ]
+    }
+  }
+}

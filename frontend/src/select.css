@@ -1,0 +1,28 @@
+.custom-select { display: inline-flex; min-width: 0; width: 100%; }
+.select-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-width: 0; height: 30px; padding: 0 9px;
+  color: #dce4eb; background: #141b22; text-align: left;
+}
+.select-trigger:hover:not(:disabled) { background: #1c2832; border-color: #425362; }
+.select-trigger:focus-visible, .select-trigger[aria-expanded="true"] { outline: none; border-color: var(--blue); }
+.select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-trigger svg, .select-option svg { width: 14px; height: 14px; flex: 0 0 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.select-trigger svg { color: #91a6b7; }
+.select-trigger { touch-action: none; }
+.select-menu {
+  position: fixed; z-index: 1000; overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px; border: 1px solid #415362; border-radius: 6px;
+  background: rgba(23, 33, 42, .98); box-shadow: 0 6px 22px #0006;
+  color: #dce4eb; font-size: 11px; user-select: none;
+  scrollbar-width: thin; scrollbar-color: #425362 transparent;
+}
+.select-option { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 30px; padding: 6px 9px; border-radius: 3px; cursor: pointer; }
+.select-option > span { overflow-wrap: anywhere; }
+.select-option.selected { color: #91e4ce; }
+.select-option.highlighted { background: #314453; color: #edf6fc; }
+.select-option[aria-disabled="true"] { opacity: .4; cursor: default; }
+.field .select-trigger { font-size: 11px; }
+.chart-controls .custom-select { width: 86px; }
+.chart-controls .select-trigger { height: 27px; font-size: 10px; padding-left: 7px; }
+.response-field .select-trigger { height: 28px; }

@@ -1,0 +1,12 @@
+{
+    // "useF4": true,
+    /**
+     * this enable MinSizeRel, but it is bigger than Release...
+     */
+    "cmake.configureArgs": [
+        "-DCMAKE_CONFIGURATION_TYPES=Debug;Release;MinSizeRel"
+    ],
+    "cmake.debugConfig": {
+        "type": "cortex-debug"
+    }
+}

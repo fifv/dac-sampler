@@ -1,0 +1,802 @@
+{
+  "active": false,
+  "phase": "Complete",
+  "progress": 32,
+  "total": 32,
+  "currentHz": 20000,
+  "rows": [
+    {
+      "frequencyHz": 1000,
+      "levelDbFS": -31.535023133818704,
+      "responseDb": 0,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 20,
+      "levelDbFS": -31.692421633492664,
+      "responseDb": -0.1573984996739597,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 25.178508235883346,
+      "levelDbFS": -31.64678856885744,
+      "responseDb": -0.11176543503873404,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 31.697863849222266,
+      "levelDbFS": -31.611706861167107,
+      "responseDb": -0.0766837273484029,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 39.905246299377595,
+      "levelDbFS": -31.599124429858346,
+      "responseDb": -0.06410129603964165,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 50.237728630191604,
+      "levelDbFS": -31.577533700020606,
+      "responseDb": -0.04251056620190141,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 63.24555320336758,
+      "levelDbFS": -31.58252377026965,
+      "responseDb": -0.04750063645094471,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 79.62143411069945,
+      "levelDbFS": -31.574256071954547,
+      "responseDb": -0.03923293813584294,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 100.23744672545446,
+      "levelDbFS": -31.56314886340034,
+      "responseDb": -0.028125729581635284,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 126.19146889603866,
+      "levelDbFS": -31.559503100155453,
+      "responseDb": -0.02447996633674876,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 158.86564694485628,
+      "levelDbFS": -31.56191347125855,
+      "responseDb": -0.026890337439844814,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 199.99999999999997,
+      "levelDbFS": -31.55656560853422,
+      "responseDb": -0.021542474715516846,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 251.7850823588334,
+      "levelDbFS": -31.54477638554512,
+      "responseDb": -0.009753251726415613,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 316.97863849222273,
+      "levelDbFS": -31.54553768903977,
+      "responseDb": -0.01051455522106437,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 399.052462993776,
+      "levelDbFS": -31.551893186984202,
+      "responseDb": -0.016870053165497723,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 502.37728630191606,
+      "levelDbFS": -31.540490121306664,
+      "responseDb": -0.00546698748796004,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 632.4555320336758,
+      "levelDbFS": -31.546028428797584,
+      "responseDb": -0.011005294978879476,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 796.2143411069944,
+      "levelDbFS": -31.541638031471155,
+      "responseDb": -0.006614897652450935,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 1002.3744672545445,
+      "levelDbFS": -31.53742060155482,
+      "responseDb": -0.0023974677361167096,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 1261.9146889603862,
+      "levelDbFS": -31.543829023555105,
+      "responseDb": -0.00880588973640073,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 1588.6564694485628,
+      "levelDbFS": -31.54341577294503,
+      "responseDb": -0.008392639126324042,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 1999.9999999999995,
+      "levelDbFS": -31.553489768342043,
+      "responseDb": -0.018466634523338854,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 2517.8508235883337,
+      "levelDbFS": -31.573256269145872,
+      "responseDb": -0.0382331353271681,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 3169.786384922226,
+      "levelDbFS": -31.600818789653115,
+      "responseDb": -0.06579565583441038,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 3990.524629937761,
+      "levelDbFS": -31.605112780229696,
+      "responseDb": -0.07008964641099169,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 5023.772863019161,
+      "levelDbFS": -31.561581601058258,
+      "responseDb": -0.02655846723955335,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 6324.55532033676,
+      "levelDbFS": -31.55629225078267,
+      "responseDb": -0.021269116963964052,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 7962.1434110699465,
+      "levelDbFS": -31.631919270104646,
+      "responseDb": -0.09689613628594174,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 10023.744672545447,
+      "levelDbFS": -31.565400807624364,
+      "responseDb": -0.03037767380565981,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 12619.146889603868,
+      "levelDbFS": -31.641001731201502,
+      "responseDb": -0.1059785973827978,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 15886.56469448563,
+      "levelDbFS": -31.825055448398913,
+      "responseDb": -0.29003231458020906,
+      "connectToPrevious": true
+    },
+    {
+      "frequencyHz": 20000,
+      "levelDbFS": -33.82649329402301,
+      "responseDb": -2.2914701602043053,
+      "connectToPrevious": true
+    }
+  ],
+  "error": "",
+  "resultLabel": "Stepped sine · Speakers (TOPPING USB DAC) · ADC 1 · -30 dBFS output · 48000 Hz capture",
+  "startHz": 20,
+  "endHz": 20000,
+  "decoder": {
+    "packets": 3339,
+    "discardedBytes": 0,
+    "invalidHeaders": 0,
+    "sequenceGaps": 0,
+    "sampleIndexGaps": 0,
+    "overruns": 3,
+    "formatChanges": 0
+  },
+  "outputMetadata": {
+    "sampleRate": 48000,
+    "output": "Speakers (TOPPING USB DAC)",
+    "streamRate": 48000,
+    "mixRate": 48000,
+    "exclusive": true,
+    "autoConvert": false,
+    "defaultOutput": "Speakers (2- JC USB Audio 2.0)"
+  },
+  "rmsChecks": [
+    {
+      "frequencyHz": 1000,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.53845312356889,
+          "rmsDbFS": -34.54869039788805,
+          "peakDbFS": -31.333291896057446,
+          "responseDb": 0
+        },
+        {
+          "acPeakEquivalentDbFS": -31.53982264169923,
+          "rmsDbFS": -34.55005590595482,
+          "peakDbFS": -31.338026995005368,
+          "responseDb": 0
+        }
+      ]
+    },
+    {
+      "frequencyHz": 20,
+      "frames": 32768,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.67520458250877,
+          "rmsDbFS": -34.684487073859664,
+          "peakDbFS": -31.39597325340062,
+          "responseDb": -0.13675145893988017
+        },
+        {
+          "acPeakEquivalentDbFS": -31.675182947829615,
+          "rmsDbFS": -34.68447786523939,
+          "peakDbFS": -31.399242319629597,
+          "responseDb": -0.13536030613038363
+        }
+      ]
+    },
+    {
+      "frequencyHz": 25.178508235883346,
+      "frames": 16384,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.694856234203126,
+          "rmsDbFS": -34.694061836635875,
+          "peakDbFS": -31.34532562885169,
+          "responseDb": -0.15640311063423695
+        },
+        {
+          "acPeakEquivalentDbFS": -31.695546850672184,
+          "rmsDbFS": -34.69478223988012,
+          "peakDbFS": -31.355117719669224,
+          "responseDb": -0.15572420897295203
+        }
+      ]
+    },
+    {
+      "frequencyHz": 31.697863849222266,
+      "frames": 16384,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.580627132434834,
+          "rmsDbFS": -34.59031848585815,
+          "peakDbFS": -31.365533926042183,
+          "responseDb": -0.04217400886594547
+        },
+        {
+          "acPeakEquivalentDbFS": -31.581445665977586,
+          "rmsDbFS": -34.59113512457142,
+          "peakDbFS": -31.37047833537679,
+          "responseDb": -0.04162302427835485
+        }
+      ]
+    },
+    {
+      "frequencyHz": 39.905246299377595,
+      "frames": 16384,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.6181317830467,
+          "rmsDbFS": -34.62545301064839,
+          "peakDbFS": -31.312092002131617,
+          "responseDb": -0.0796786594778105
+        },
+        {
+          "acPeakEquivalentDbFS": -31.61932565516228,
+          "rmsDbFS": -34.62663948340878,
+          "peakDbFS": -31.31365353777322,
+          "responseDb": -0.07950301346305011
+        }
+      ]
+    },
+    {
+      "frequencyHz": 50.237728630191604,
+      "frames": 8192,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.566315771650512,
+          "rmsDbFS": -34.5738958965794,
+          "peakDbFS": -31.324782845170187,
+          "responseDb": -0.027862648081622865
+        },
+        {
+          "acPeakEquivalentDbFS": -31.56763537496568,
+          "rmsDbFS": -34.5751996847573,
+          "peakDbFS": -31.32138918218766,
+          "responseDb": -0.02781273326644751
+        }
+      ]
+    },
+    {
+      "frequencyHz": 63.24555320336758,
+      "frames": 8192,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.638202684108393,
+          "rmsDbFS": -34.645581938452075,
+          "peakDbFS": -31.327109604969543,
+          "responseDb": -0.09974956053950379
+        },
+        {
+          "acPeakEquivalentDbFS": -31.63921037675035,
+          "rmsDbFS": -34.646572380521626,
+          "peakDbFS": -31.321694176315376,
+          "responseDb": -0.09938773505111698
+        }
+      ]
+    },
+    {
+      "frequencyHz": 79.62143411069945,
+      "frames": 8192,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.55532733025713,
+          "rmsDbFS": -34.56510519801268,
+          "peakDbFS": -31.324172650687252,
+          "responseDb": -0.016874206688239468
+        },
+        {
+          "acPeakEquivalentDbFS": -31.556510260573262,
+          "rmsDbFS": -34.56627841473399,
+          "peakDbFS": -31.31868282849426,
+          "responseDb": -0.016687618874030363
+        }
+      ]
+    },
+    {
+      "frequencyHz": 100.23744672545446,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.594021720641997,
+          "rmsDbFS": -34.59328025758062,
+          "peakDbFS": -31.32676627334137,
+          "responseDb": -0.05556859707310835
+        },
+        {
+          "acPeakEquivalentDbFS": -31.59520203859327,
+          "rmsDbFS": -34.59446562495368,
+          "peakDbFS": -31.315482033848753,
+          "responseDb": -0.0553793968940397
+        }
+      ]
+    },
+    {
+      "frequencyHz": 126.19146889603866,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.5008788048345,
+          "rmsDbFS": -34.511082235468685,
+          "peakDbFS": -31.36722007497703,
+          "responseDb": 0.03757431873438932
+        },
+        {
+          "acPeakEquivalentDbFS": -31.50232935420902,
+          "rmsDbFS": -34.51253417393926,
+          "peakDbFS": -31.36722007497703,
+          "responseDb": 0.03749328749021075
+        }
+      ]
+    },
+    {
+      "frequencyHz": 158.86564694485628,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.56667096297983,
+          "rmsDbFS": -34.57548482930746,
+          "peakDbFS": -31.29208350623539,
+          "responseDb": -0.028217839410942247
+        },
+        {
+          "acPeakEquivalentDbFS": -31.56815715795119,
+          "rmsDbFS": -34.576973871572726,
+          "peakDbFS": -31.297556537041725,
+          "responseDb": -0.028334516251959485
+        }
+      ]
+    },
+    {
+      "frequencyHz": 199.99999999999997,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.57023694362699,
+          "rmsDbFS": -34.5805206139074,
+          "peakDbFS": -31.33646107178364,
+          "responseDb": -0.03178382005810221
+        },
+        {
+          "acPeakEquivalentDbFS": -31.571627281319927,
+          "rmsDbFS": -34.581914707667934,
+          "peakDbFS": -31.343681945898766,
+          "responseDb": -0.03180463962069524
+        }
+      ]
+    },
+    {
+      "frequencyHz": 251.7850823588334,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.543279896101417,
+          "rmsDbFS": -34.55228414512102,
+          "peakDbFS": -31.337759622274323,
+          "responseDb": -0.004826772532528167
+        },
+        {
+          "acPeakEquivalentDbFS": -31.544648360752817,
+          "rmsDbFS": -34.55365238016345,
+          "peakDbFS": -31.335315453135905,
+          "responseDb": -0.004825719053584976
+        }
+      ]
+    },
+    {
+      "frequencyHz": 316.97863849222273,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.54337406767397,
+          "rmsDbFS": -34.55367340642211,
+          "peakDbFS": -31.322723610569717,
+          "responseDb": -0.0049209441050805935
+        },
+        {
+          "acPeakEquivalentDbFS": -31.544441412066156,
+          "rmsDbFS": -34.55474083021769,
+          "peakDbFS": -31.32432519528926,
+          "responseDb": -0.004618770366924707
+        }
+      ]
+    },
+    {
+      "frequencyHz": 399.052462993776,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.558104113611755,
+          "rmsDbFS": -34.56838728619925,
+          "peakDbFS": -31.35148264766396,
+          "responseDb": -0.019650990042865857
+        },
+        {
+          "acPeakEquivalentDbFS": -31.55921593068685,
+          "rmsDbFS": -34.56949915258253,
+          "peakDbFS": -31.358218298829623,
+          "responseDb": -0.019393288987618718
+        }
+      ]
+    },
+    {
+      "frequencyHz": 502.37728630191606,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.539239128012234,
+          "rmsDbFS": -34.54937643800503,
+          "peakDbFS": -31.304212435213103,
+          "responseDb": -0.0007860044433449787
+        },
+        {
+          "acPeakEquivalentDbFS": -31.540582233963317,
+          "rmsDbFS": -34.550720535405006,
+          "peakDbFS": -31.308094227040947,
+          "responseDb": -0.0007595922640852848
+        }
+      ]
+    },
+    {
+      "frequencyHz": 632.4555320336758,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.541967991992852,
+          "rmsDbFS": -34.55226017234993,
+          "peakDbFS": -31.372050403933265,
+          "responseDb": -0.00351486842396298
+        },
+        {
+          "acPeakEquivalentDbFS": -31.543317726807473,
+          "rmsDbFS": -34.55361024103852,
+          "peakDbFS": -31.370631695394064,
+          "responseDb": -0.003495085108241369
+        }
+      ]
+    },
+    {
+      "frequencyHz": 796.2143411069944,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.53581500227353,
+          "rmsDbFS": -34.54609982336854,
+          "peakDbFS": -31.34486689534195,
+          "responseDb": 0.0026381212953587863
+        },
+        {
+          "acPeakEquivalentDbFS": -31.536987209138935,
+          "rmsDbFS": -34.54727090203134,
+          "peakDbFS": -31.35220954037208,
+          "responseDb": 0.0028354325602961694
+        }
+      ]
+    },
+    {
+      "frequencyHz": 1002.3744672545445,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.53904627127599,
+          "rmsDbFS": -34.54911235566373,
+          "peakDbFS": -31.32798706968039,
+          "responseDb": -0.0005931477071001723
+        },
+        {
+          "acPeakEquivalentDbFS": -31.54031338530705,
+          "rmsDbFS": -34.55037306677013,
+          "peakDbFS": -31.331650488528155,
+          "responseDb": -0.0004907436078198657
+        }
+      ]
+    },
+    {
+      "frequencyHz": 1261.9146889603862,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.542219197642112,
+          "rmsDbFS": -34.55244999327984,
+          "peakDbFS": -31.25833344509553,
+          "responseDb": -0.003766074073222825
+        },
+        {
+          "acPeakEquivalentDbFS": -31.543360926005235,
+          "rmsDbFS": -34.55359048434114,
+          "peakDbFS": -31.250994066153567,
+          "responseDb": -0.0035382843060034475
+        }
+      ]
+    },
+    {
+      "frequencyHz": 1588.6564694485628,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.54146091476379,
+          "rmsDbFS": -34.55175696896146,
+          "peakDbFS": -31.229842951869035,
+          "responseDb": -0.0030077911949000224
+        },
+        {
+          "acPeakEquivalentDbFS": -31.54282286920261,
+          "rmsDbFS": -34.55311759061328,
+          "peakDbFS": -31.225882845539743,
+          "responseDb": -0.003000227503378028
+        }
+      ]
+    },
+    {
+      "frequencyHz": 1999.9999999999995,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.5547642523276,
+          "rmsDbFS": -34.56506394899317,
+          "peakDbFS": -31.318034953418667,
+          "responseDb": -0.0163111287587121
+        },
+        {
+          "acPeakEquivalentDbFS": -31.555975330940562,
+          "rmsDbFS": -34.566274978933635,
+          "peakDbFS": -31.316015417719353,
+          "responseDb": -0.01615268924133062
+        }
+      ]
+    },
+    {
+      "frequencyHz": 2517.8508235883337,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.567941594595442,
+          "rmsDbFS": -34.57823721893019,
+          "peakDbFS": -31.400127102035622,
+          "responseDb": -0.029488471026553498
+        },
+        {
+          "acPeakEquivalentDbFS": -31.569132965194918,
+          "rmsDbFS": -34.57942832327212,
+          "peakDbFS": -31.401127399382606,
+          "responseDb": -0.029310323495685964
+        }
+      ]
+    },
+    {
+      "frequencyHz": 3169.786384922226,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.59903947132863,
+          "rmsDbFS": -34.609336114731335,
+          "peakDbFS": -31.38663435072492,
+          "responseDb": -0.0605863477597417
+        },
+        {
+          "acPeakEquivalentDbFS": -31.60004664741419,
+          "rmsDbFS": -34.6103430113032,
+          "peakDbFS": -31.393358885989674,
+          "responseDb": -0.06022400571495723
+        }
+      ]
+    },
+    {
+      "frequencyHz": 3990.524629937761,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.602423424997585,
+          "rmsDbFS": -34.6127101320792,
+          "peakDbFS": -31.259506807331327,
+          "responseDb": -0.06397030142869653
+        },
+        {
+          "acPeakEquivalentDbFS": -31.603550338393905,
+          "rmsDbFS": -34.61383773501855,
+          "peakDbFS": -31.257992821230328,
+          "responseDb": -0.0637276966946736
+        }
+      ]
+    },
+    {
+      "frequencyHz": 5023.772863019161,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.55961924520603,
+          "rmsDbFS": -34.569905863282095,
+          "peakDbFS": -31.37270232069283,
+          "responseDb": -0.021166121637140378
+        },
+        {
+          "acPeakEquivalentDbFS": -31.560524768523376,
+          "rmsDbFS": -34.57081126355327,
+          "peakDbFS": -31.36480591745237,
+          "responseDb": -0.020702126824144074
+        }
+      ]
+    },
+    {
+      "frequencyHz": 6324.55532033676,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.55404582261321,
+          "rmsDbFS": -34.56429361533835,
+          "peakDbFS": -31.35144439183803,
+          "responseDb": -0.0155926990443227
+        },
+        {
+          "acPeakEquivalentDbFS": -31.555121070138345,
+          "rmsDbFS": -34.56537458431421,
+          "peakDbFS": -31.345210943202915,
+          "responseDb": -0.01529842843911311
+        }
+      ]
+    },
+    {
+      "frequencyHz": 7962.1434110699465,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.630191482080523,
+          "rmsDbFS": -34.64049129335523,
+          "peakDbFS": -31.412831739565156,
+          "responseDb": -0.09173835851163403
+        },
+        {
+          "acPeakEquivalentDbFS": -31.63101412705054,
+          "rmsDbFS": -34.64131362085694,
+          "peakDbFS": -31.40666959456216,
+          "responseDb": -0.09119148535130961
+        }
+      ]
+    },
+    {
+      "frequencyHz": 10023.744672545447,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.56463676922968,
+          "rmsDbFS": -34.57487858176102,
+          "peakDbFS": -31.25129659839168,
+          "responseDb": -0.026183645660790233
+        },
+        {
+          "acPeakEquivalentDbFS": -31.565385826864123,
+          "rmsDbFS": -34.57563001463747,
+          "peakDbFS": -31.25091843474046,
+          "responseDb": -0.025563185164891422
+        }
+      ]
+    },
+    {
+      "frequencyHz": 12619.146889603868,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.6399518646233,
+          "rmsDbFS": -34.65023942596422,
+          "peakDbFS": -31.35247735828368,
+          "responseDb": -0.10149874105441015
+        },
+        {
+          "acPeakEquivalentDbFS": -31.640255149674857,
+          "rmsDbFS": -34.65054290711531,
+          "peakDbFS": -31.357644033993516,
+          "responseDb": -0.10043250797562564
+        }
+      ]
+    },
+    {
+      "frequencyHz": 15886.56469448563,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -31.82458503456202,
+          "rmsDbFS": -34.83488101730626,
+          "peakDbFS": -31.50781759578738,
+          "responseDb": -0.28613191099313084
+        },
+        {
+          "acPeakEquivalentDbFS": -31.824529317111594,
+          "rmsDbFS": -34.83482633601635,
+          "peakDbFS": -31.504507416970753,
+          "responseDb": -0.2847066754123624
+        }
+      ]
+    },
+    {
+      "frequencyHz": 20000,
+      "frames": 4096,
+      "channels": [
+        {
+          "acPeakEquivalentDbFS": -33.82567807951959,
+          "rmsDbFS": -36.83594667168673,
+          "peakDbFS": -33.66965462363241,
+          "responseDb": -2.287224955950702
+        },
+        {
+          "acPeakEquivalentDbFS": -33.82454619504727,
+          "rmsDbFS": -36.834814993990776,
+          "peakDbFS": -33.65926952036604,
+          "responseDb": -2.2847235533480372
+        }
+      ]
+    }
+  ],
+  "outputAdapter": "native WASAPI (Web Audio routing not exercised)"
+}

@@ -1,0 +1,60 @@
+.response-panel { margin-bottom: 14px; }
+.crosstalk-legend { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #a0b1be; }
+.crosstalk-legend i { width: 14px; height: 3px; }
+.response-heading { flex-wrap: wrap; }
+.response-heading .button { min-width: 100px; }
+.response-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  padding: 12px 14px;
+}
+.response-field { display: flex; flex-direction: column; gap: 5px; width: 100px; }
+.response-field > span, .response-route > span { color: #8596a4; font-size: 10px; }
+.response-field input, .response-field select { width: 100%; height: 28px; }
+.response-points { width: 70px; }
+.response-channel { width: 87px; }
+.response-method { width: 115px; }
+.response-combined-level { width: 130px; }
+.response-route { display: flex; flex-direction: column; gap: 9px; min-width: 160px; max-width: 300px; padding-bottom: 6px; }
+.response-route strong { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.response-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 14px 9px; min-height: 28px; color: #8596a4; font-size: 10px; }
+.response-running { color: var(--accent); }
+.response-progress { font-family: var(--mono); white-space: nowrap; }
+.response-progress-track { height: 2px; background: #263039; }
+.response-progress-track > div { height: 100%; background: var(--accent); }
+.response-plot { height: 230px; }
+.response-view-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 8px 14px 4px; }
+.response-view-bar .axis-label { padding: 0; }
+.response-view-note { color: #8596a4; font-size: 10px; line-height: 1.5; padding: 0 14px 8px; }
+.response-caption { min-height: 30px; height: auto; flex-wrap: wrap; gap: 6px 14px; padding-top: 8px; padding-bottom: 8px; }
+.response-note { padding: 8px 14px 10px; font-size: 10px; line-height: 1.5; color: #8596a4; border-top: 1px solid #25313b; }
+.response-error { color: #e9a89b; padding: 0 14px 9px; font-size: 11px; line-height: 1.5; }
+.response-result-label { color: #a0b1be; padding: 8px 14px; font-size: 10px; line-height: 1.5; border-top: 1px solid #25313b; overflow-wrap: anywhere; }
+.response-library { border-top: 1px solid #25313b; padding: 10px 14px; }
+.response-save-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.response-save-bar > input { width: 240px; max-width: 100%; height: 28px; }
+.trace-current { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #a0b1be; }
+.trace-current i, .trace-swatch { display: block; width: 14px; height: 3px; flex-shrink: 0; }
+.response-library-note { color: #8596a4; font-size: 10px; padding: 7px 0; }
+.response-traces { max-height: 240px; overflow-y: auto; }
+.response-trace { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-top: 1px solid #25313b; }
+.response-trace:hover, .response-trace:focus-within { background: #20313c66; }
+.trace-description { flex: 1; min-width: 0; }
+.trace-description input { display: block; width: min(100%, 380px); height: 26px; font-size: 11px; }
+.trace-description > span { display: block; color: #8596a4; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 4px; }
+.trace-delete { opacity: 0; }
+.response-trace:hover .trace-delete, .response-trace:focus-within .trace-delete { opacity: 1; }
+.trace-delete:hover { color: #ff9c91; border-color: #9d514c; background: #512d2d; }
+.trace-undo { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #a0b1be; padding-top: 8px; }
+.plot-tooltip { overflow-wrap: anywhere; }
+@media (hover: none) { .trace-delete { opacity: 1; } }
+@media (max-width: 600px) {
+  .response-settings { gap: 9px; }
+  .response-field { width: 94px; }
+  .response-points { width: 64px; }
+  .response-route { width: 100%; max-width: 100%; }
+  .response-status { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .response-plot { height: 210px; }
+}

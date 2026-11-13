@@ -1,0 +1,16 @@
+version: '3'
+
+tasks:
+  dev:
+    desc: Start the Go backend and Vite together
+    deps: [dev:backend, dev:frontend]
+
+  dev:backend:
+    dir: backend
+    cmds:
+      - C:/PROGRA~1/Git/bin/bash.exe -lc 'go run .'
+
+  dev:frontend:
+    dir: frontend
+    cmds:
+      - C:/PROGRA~1/Git/bin/bash.exe -lc 'bun run dev'

@@ -1,0 +1,18 @@
+.distortion-metrics { display: flex; flex-wrap: wrap; gap: 16px 24px; padding: 16px; border-bottom: 1px solid var(--border); }
+.distortion-metrics > div { display: grid; gap: 5px; }
+.distortion-metrics span, .distortion-metrics small { color: #91a5b5; font-size: 10px; font-weight: 400; }
+.distortion-metrics strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.distortion-table-wrap { padding: 0 14px; overflow-x: auto; }
+.distortion-table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+.distortion-table caption { text-align: left; padding: 14px 0; color: #91a5b5; font-size: 10px; }
+.distortion-table th, .distortion-table td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.distortion-table thead th { color: #91a5b5; font-size: 10px; font-weight: 400; }
+.distortion-table tbody tr:hover { background: #1b2832; }
+.distortion-table small { display: block; color: #91a5b5; font-weight: 400; font-size: 9px; margin-top: 3px; }
+.distortion-relative { width: 30%; }
+.distortion-bar { height: 4px; background: #253540; margin-top: 6px; }
+.distortion-bar i { display: block; height: 100%; background: #56cfb1; }
+.distortion-bar i.unresolved { background: transparent; border-right: 2px solid #d3bb8c; }
+.harmonic-resolved { color: #64d5b5; }
+.harmonic-unresolved { color: #d3bb8c; }
+.distortion-empty { padding: 45px 18px; text-align: center; color: #91a5b5; font-size: 12px; }

@@ -1,0 +1,11 @@
+CompileFlags:
+  Add:
+    - -Wno-unused-variable
+  Remove:
+    - -Wunused-parameter
+    - -m*
+Diagnostics:
+  Suppress: 
+    - -Wunused-parameter
+  # UnusedIncludes: Strict
+  # MissingIncludes: None

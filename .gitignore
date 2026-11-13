@@ -1,0 +1,14 @@
+/build/
+/.cache/
+/.zig-cache/
+/zig-out/
+/Core/**/Backup/
+*.bak
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.env.local
+/frontend/.env.*.local
+/backend/bin/
+/backend/.local/
+*.tsbuildinfo
+
