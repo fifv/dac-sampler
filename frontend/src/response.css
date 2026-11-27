@@ -34,7 +34,13 @@
 .response-result-label { color: #a0b1be; padding: 8px 14px; font-size: 10px; line-height: 1.5; border-top: 1px solid #25313b; overflow-wrap: anywhere; }
 .response-library { border-top: 1px solid #25313b; padding: 10px 14px; }
 .response-save-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.response-save-bar > input { width: 240px; max-width: 100%; height: 28px; }
+.measurement-prefix { display:flex;align-items:center;width:240px;max-width:100%;height:28px;border:1px solid var(--border);border-radius:4px;background:var(--input-surface); }
+.measurement-prefix:focus-within { border-color:var(--blue); }
+.measurement-prefix input { flex:1;min-width:0;height:25px;border:0; }
+.measurement-prefix .custom-select { width:26px; }
+.measurement-prefix .select-trigger { height:25px;padding:0 5px;border:0; }
+.measurement-prefix .select-value { display:none; }
+.measurement-prefix input:focus { outline:none;box-shadow:none; }
 .trace-current { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #a0b1be; }
 .trace-current i, .trace-swatch { display: block; width: 14px; height: 3px; flex-shrink: 0; }
 .response-library-note { color: #8596a4; font-size: 10px; padding: 7px 0; }

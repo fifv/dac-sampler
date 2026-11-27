@@ -71,19 +71,22 @@ test('reference is measured first and the first bass point is plotted without a 
   assert.equal(audio.settings.frequency, 1000);
   assert.match(runner.state.phase, /reference/);
   const packet = source();
-  for (let i = 0; i < 48; i++) runner.feed(packet(1000));
+  // The startup reference is 0.45 dB low. Its later in-order measurement
+  // must replace the provisional point and renormalize the entire trace.
+  for (let i = 0; i < 48; i++) runner.feed(packet(1000,.05*10**(-.45/20)));
   assert.equal(runner.state.progress, 1);
   assert.equal(runner.state.rows[0].responseDb, 0);
   assert.equal(audio.settings.frequency, 20);
   for (let i = 0; i < 384; i++) runner.feed(packet(20));
   assert.equal(runner.state.progress, 2);
   assert.equal(runner.state.rows[1].frequencyHz, 20);
-  assert.ok(Math.abs(runner.state.rows[1].responseDb!) < .01);
+  assert.ok(Math.abs(runner.state.rows[1].responseDb!-.45) < .01);
   assert.equal(runner.state.rows[0].connectToPrevious, false);
   for (let i = 0; i < 6000 && runner.state.active; i++) runner.feed(packet(audio.settings.frequency));
   assert.equal(runner.state.phase, 'Complete');
   assert.equal(runner.state.rows.filter(row => row.frequencyHz === 1000).length, 1);
   assert.equal(runner.state.rows.length, 32);
+  assert.ok(runner.state.rows.every(row=>Math.abs(row.responseDb!)<.02));
   assert.ok(runner.state.rows.every(row => row.connectToPrevious && Number.isFinite(row.responseDb)));
 });
 

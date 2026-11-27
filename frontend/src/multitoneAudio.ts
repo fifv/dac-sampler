@@ -1,4 +1,5 @@
 import { isPlaybackOutputId } from './outputDevices';
+import { resumePlayback, watchPlayback } from './playbackAccess';
 
 type RoutedContext = AudioContext & { setSinkId?: (id: string) => Promise<void>; sinkId?: unknown };
 interface Playback {
@@ -38,12 +39,15 @@ export class MultitoneAudio {
         void this.stop(true);
         this.onRouteLost?.('Audio output route changed. Multitone playback stopped.');
       });
-      await context.resume();
+      await resumePlayback(context);
       if (!this.current(generation, playback)) { await this.close(playback, true); return; }
       if (!useDefault && context.sinkId !== sinkId) throw new Error('Audio output changed before multitone playback started.');
       if (!Number.isFinite(context.sampleRate) || context.sampleRate < 8000 || context.sampleRate > 192000)
         throw new Error('Unsupported multitone playback sample rate.');
       this.prepared = true;
+      watchPlayback(context,()=>this.current(generation,playback),()=>{
+        void this.stop(true);this.onRouteLost?.('Audio playback was interrupted or suspended. Multitone measurement stopped; retry when playback is available.');
+      });
     } catch (error) {
       if (this.current(generation, playback)) await this.stop(true);
       else await this.close(playback, true);

@@ -6,7 +6,7 @@ Signal generation and measurement DSP belong in the frontend.
 
 The local host prototype lives in `backend/` (Go serial/WebSocket bridge) and
 `frontend/` (browser generator and analyzer). **Use Vite during development**.
-With Go, Node/npm, Git Bash, and Task installed, start both servers from the
+With Go 1.26+, Node 22.12+ with npm, and Task installed, start both servers from the
 project root:
 
 ```bash
@@ -25,7 +25,15 @@ selection. Playback always requires a user action; failed named routes never
 silently switch to default. Remote browsers play audio on their own device.
 Audio output requires pressing Start. PC loopback monitors a named Windows
 playback device without MCU hardware and is separate from live CDC input. Select Device in the analyzer to
-view real PCM1808 samples. The firmware now streams stereo 24-bit PCM over CDC.
+view samples from the connected ADC.
+
+**Using a different STM32 board or ADC.** The Go bridge and browser build
+independently of CubeMX, Zig and the embedded toolchain. Port the capture and
+USB firmware to the new board and emit [DSMP v1 packets](docs/protocol.md#porting-a-different-adc).
+On the new PC, plug in the board, open the CDC connection details, select
+its enumerated serial port and click **Apply**. This records the new board's
+USB IDs and serial number when available. The initial automatic USB filter
+(`0483:5740`) is only a default for the reference board.
 
 Set `VITE_BACKEND_ORIGIN` in `frontend/.env.local` to override the backend origin
 (see `.env.example`). For a production-style local build, `bash tools/run-host.sh`
@@ -67,6 +75,19 @@ Generator playback can select Left, Right, or Both (the same signal and level in
 each channel). Channel selection persists and changes without restarting the
 source. Tones have a logarithmic 20 Hz–20 kHz frequency slider; arrow keys adjust
 by 100 Hz, Shift by 1 Hz, and Alt by 500 Hz. Frequency also persists.
+Multi-sine adds up to 32 live sine oscillators, each with enable, exact frequency,
+logarithmic frequency slider, relative level, and Global/Left/Right/Both routing.
+The Phase toggle exposes each tone's starting phase; changing phase replaces
+only that oscillator with a short fade. Frequency/level/routing edits keep it running.
+Bass, three-band, octave, harmonic, log-spaced, and stereo presets are editable.
+Save preset stores a snapshot including master level and global channel; Update
+also applies a changed preset name, and Save copy duplicates the selected preset.
+Tone edits, preset builder parameters, custom presets, phase visibility, and the
+name draft all persist in this browser's preferences. Loading a preset never
+starts stopped playback. The displayed headroom is shared linear attenuation
+using the sum of amplitudes in the louder channel, so the master is a conservative
+peak ceiling, not an RMS target. Relative levels are preserved; no limiter is used.
+This live editor is independent of the frequency-response multitone measurement.
 The realtime analyzer also offers Left / Right / Both for both graphs. Both
 overlays left in blue and right in amber on shared axes, without mixing channels;
 waveform auto-fit considers both signals. Hover readouts identify the channel.
@@ -189,6 +210,89 @@ the VS Code SWD task, adding download verification:
 ```bash
 STM32_Programmer_CLI --connect port=swd --download build/Debug/dac-sampler.elf -v -hardRst -rst --start
 ```
+
+## Shared library and remote playback
+
+FR **Save measurement** writes to the Go backend. The library lives in
+`measurements.json` beside the backend connection config (by default
+`%APPDATA%/dac-sampler/measurements.json` on Windows). Writes replace the file
+atomically; per-record revisions reject conflicting edits. No database service
+is needed. Back up this file to keep the shared measurements.
+
+Each browser's **Import browser saves** button copies its previous local FR
+library into the shared library. Originals are retained; importing the same
+traces again skips duplicates. Names and deletion are shared, including undo
+delete. Visible overlays, Current visibility, zoom, and layout stay local.
+Other screens refresh the shared list every two seconds. Saving requires the
+backend to be reachable; errors retain the current result and entered name.
+
+In **Test signal → Playback device**, explicitly choose the browser tab that
+will generate audio and run measurements. Labels include browser, operating
+system, and a short tab ID; **Configure** allows a custom name. The selected
+tab's named audio output, generator controls, measurement settings, progress,
+and latest results appear on every controller that selects it. The selection
+is remembered, and an offline selection never falls back to another device.
+
+The device menu pins **This device** first, then online and offline browsers;
+each group has stable name/ID ordering across state updates. Offline rows have
+a trash action (shown on hover/focus, always visible on touch); keyboard users
+can highlight a row and press Delete. Removal updates every connected browser
+and never removes measurements. Removing the selected offline entry returns
+this controller to **This device**, without starting audio. The backend rejects
+removal if the browser has reconnected; a removed browser may rejoin normally.
+
+Playback is attempted directly. Only if the browser rejects audio activation
+or leaves the resume attempt suspended does **Enable remote playback** appear
+on the host. Tap it locally, then retry; it does not play a test tone. Output
+device permission is separate and is still granted locally when needed.
+Measurements can start and continue in background tabs while playback and
+capture remain healthy. Actual audio interruption, packet loss, capture stalls,
+or control-connection loss still stop a run. Browsers/OSes can suspend background
+tabs, especially on mobile; this is not an always-on native playback service.
+The controller may refresh or disconnect without stopping the host's run.
+Device input and PC loopback graph preferences are independent on each screen.
+
+Control uses `/ws/control`, separate from the binary CDC stream. Commands are
+acknowledged by the host; measurement runs reserve playback until completion,
+stop, or host disconnection. Stop other devices' generators before measuring.
+The host stops on control-connection loss, and reconnect never replays start
+commands. Latest unsaved results are session state; use Save measurement for
+durable FR results. Sweep, multitone, separation, and distortion all run their
+existing frontend DSP on the selected host. The backend forwards control/state
+and stores FR snapshots; it does not synthesize audio or analyze PCM.
+
+Control changes send immediately without a debounce. The host publishes state
+as React commits it, before acknowledging a command; the heartbeat timer is
+only a fallback. Unsent slider changes coalesce to their latest values instead
+of building a backlog. Options update optimistically and roll back on rejection;
+playback remains explicitly Starting/Stopping until the host confirms it.
+The routing status line shows the latest command acknowledgement time, including
+work performed on the host. LAN traffic is secondary to interaction latency.
+
+Playback device and audio output are grouped above signal settings, with one
+gear-labelled **Configure** button spanning both rows. It becomes **Setup output**
+when an online device has no usable output selected. A small non-modal popup
+anchors above or below that button without dimming or moving the workspace.
+It contains only local browser naming, playback clock, and permission/refresh
+controls; device identity, output selection, and status remain in the routing
+rows. Outside click and Escape dismiss it, preserving unsaved name edits.
+Remote settings do not rename this controller or request its permissions.
+Configuration never starts playback.
+
+Output access and output selection are separate states. A green **Access allowed**
+check and output count confirm successful discovery, even before an output is
+chosen. Discovery enumerates devices before releasing its temporary microphone
+tracks, and permission-related device changes do not erase the saved output.
+No endpoint is chosen automatically when several outputs are available.
+When selection is required, the output selector uses an amber attention cue and
+“Select output to continue.” Measurement actions become **Choose output** and
+open that selector directly. Selecting a usable endpoint removes the cue without
+changing the routing panel's height.
+
+Measurement,
+routing, and library messages occupy fixed-height rows; click a message to read
+its full text in an overlay. Cancellation is informational, and errors do not
+insert extra paragraphs above the graphs.
 
 ## Next measurement work
 

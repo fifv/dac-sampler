@@ -3,12 +3,35 @@ import type { ResponseRow } from './ResponsePanel';
 export const RESPONSE_LIBRARY_KEY = 'dac-sampler.response-library.v1';
 export const traceColors = ['#7eb9f2', '#edb86c', '#c69af5', '#ef8ca8', '#c1d979', '#6dd6de'];
 export interface SavedResponse {
+  revision?: number;
   id: string; name: string; color: string; visible: boolean; savedAt: string;
   rows: ResponseRow[]; startHz: number; endHz: number;
   recorded: string; detail: string; phase: string; progress: number; total: number;
 }
 export interface ResponseLibrary { traces: SavedResponse[]; showCurrent: boolean }
 export const emptyLibrary = (): ResponseLibrary => ({ traces: [], showCurrent: true });
+
+type IdSource = { randomUUID?: () => string; getRandomValues?: (array: Uint8Array<ArrayBuffer>) => Uint8Array };
+let idSequence = 0;
+/** Local record keys, not security tokens. randomUUID is absent on HTTP LAN
+ * origins; getRandomValues can still be used there. Never rely on UA detection. */
+export function responseId(existing: readonly string[], source: IdSource | undefined = globalThis.crypto): string {
+  let base: string | undefined;
+  try { if (typeof source?.randomUUID === 'function') base = source.randomUUID(); } catch { /* Try the available fallback. */ }
+  if (!base) {
+    try {
+      if (typeof source?.getRandomValues === 'function') {
+        const bytes = source.getRandomValues(new Uint8Array(16));
+        base = `trace-${Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('')}`;
+      }
+    } catch { /* Local-only identity also works without Web Crypto. */ }
+  }
+  base ||= `trace-${Date.now().toString(36)}-${(idSequence++).toString(36)}`;
+  const ids = new Set(existing);
+  let id = base;
+  for (let suffix = 1; ids.has(id); suffix++) id = `${base}-${suffix}`;
+  return id;
+}
 
 export function decodeResponseLibrary(raw: string | null): ResponseLibrary {
   if (!raw) return emptyLibrary();

@@ -10,6 +10,7 @@ export function NumberEditor({
   disabled,
   onCommit,
   testId,
+  ariaLabel,
 }: {
   value: number;
   min: number;
@@ -19,6 +20,7 @@ export function NumberEditor({
   disabled?: boolean;
   onCommit: (value: number) => void;
   testId: string;
+  ariaLabel?: string;
 }) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => {
@@ -32,6 +34,7 @@ export function NumberEditor({
   return (
     <input
       type="number"
+      aria-label={ariaLabel}
       min={min}
       max={max}
       step={fine}

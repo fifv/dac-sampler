@@ -1,6 +1,8 @@
 /** Browser-local output routes. Default aliases can follow unrelated Windows changes. */
 export interface OutputDevice { deviceId: string; label: string }
 export interface SavedOutput { deviceId: string; label: string }
+export type OutputAccess = 'unknown' | 'granted' | 'denied';
+export interface OutputAccessResult { chosen: OutputDevice | null; outputs: OutputDevice[] }
 export const DEFAULT_OUTPUT: SavedOutput = { deviceId: 'default', label: 'System default · this device' };
 export function playbackOutput(saved: SavedOutput): SavedOutput {
   return outputRoutingSupported() ? saved : DEFAULT_OUTPUT;
@@ -36,18 +38,25 @@ export async function enumerateOutputs(): Promise<OutputDevice[]> {
 }
 
 /** Call only from an explicit user action. It never starts output or retains capture. */
-export async function revealOutputs(previousId: string): Promise<OutputDevice | null> {
+export async function revealOutputs(previousId: string, onGranted?: () => void): Promise<OutputAccessResult> {
   const media = navigator.mediaDevices as SelectableMediaDevices | undefined;
   if (!media) throw new Error('Audio device discovery requires localhost or HTTPS.');
   if (typeof media.selectAudioOutput === 'function') {
     const output = await media.selectAudioOutput(isExplicitOutputId(previousId) ? { deviceId: previousId } : undefined);
+    onGranted?.();
     if (!isExplicitOutputId(output.deviceId)) throw new Error('Choose the named headphone endpoint, not a system-default alias.');
-    return { deviceId: output.deviceId, label: output.label || 'Selected audio output' };
+    const chosen={deviceId:output.deviceId,label:output.label||'Selected audio output'};
+    const outputs=await enumerateOutputs();
+    if(!outputs.some(item=>item.deviceId===chosen.deviceId))outputs.push(chosen);
+    return {chosen,outputs};
   }
   if (!media.getUserMedia) throw new Error('This browser cannot reveal audio output devices.');
-  // Chromium exposes concrete output IDs after microphone permission. Release
-  // every track immediately; no processor, recording, or playback is created.
+  // Enumerate while the temporary permission-bearing stream is still active.
+  // Some embedded browsers expose fewer devices once its final track stops.
+  // No processor or recording is created, and all tracks are released in finally.
   const stream = await media.getUserMedia({ audio: true });
-  stream.getTracks().forEach(track => track.stop());
-  return null;
+  try {
+    onGranted?.();
+    return {chosen:null,outputs:await enumerateOutputs()};
+  } finally { stream.getTracks().forEach(track => track.stop()); }
 }

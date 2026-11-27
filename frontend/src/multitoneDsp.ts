@@ -62,7 +62,8 @@ export function createMultitonePlan(settings: MultitoneSettings, playbackRate: n
   if (frequencies.length < 3 || clockAnchors(frequencies).length < 3)
     throw new RangeError('Multitone range is too narrow/dense for reliable clock matching; widen the range or reduce Points');
   const minGap = Math.min(...frequencies.slice(1).map((f, i) => f - frequencies[i]));
-  const captureFrames = 2 ** Math.ceil(Math.log2(captureRate * Math.max(1, 4 / minGap, 8 / frequencies[0])));
+  const minimumFrames = 2 ** Math.ceil(Math.log2(captureRate * Math.max(1, 4 / minGap, 8 / frequencies[0])));
+  const captureFrames = minGap <= 2 && minimumFrames < MAX_FRAMES ? minimumFrames * 2 : minimumFrames;
   if (captureFrames > MAX_FRAMES) throw new RangeError('Tone spacing needs too long a capture; reduce Points');
   // Compare deterministic phase sets against a Schroeder-phase candidate.
   // Only the best actual sampled peak is used, never an assumed crest factor.
@@ -216,10 +217,10 @@ export function analyzeMultitone(samples: Float32Array, plan: MultitonePlan): Mu
   if (samples.length !== plan.captureFrames || samples.length > MAX_FRAMES || (samples.length & (samples.length - 1)))
     throw new RangeError('Multitone capture length does not match the plan');
   const failed = (reason: string, peak = 0): MultitoneResult => ({ valid: false, reason, rows: [], clockPpm: 0, qualityDb: -160, peakDbFS: amplitudeDb(peak) });
-  let peak = 0, sum = 0;
+  let peak = 0;
   for (const value of samples) {
     if (!Number.isFinite(value)) return failed('Capture contains non-finite samples');
-    peak = Math.max(peak, Math.abs(value)); sum += value;
+    peak = Math.max(peak, Math.abs(value));
   }
   if (peak >= .9999) return failed('ADC clipping detected. Reduce the combined output level.', peak);
   if (peak < 1e-6) return failed('Capture is silent or too weak', peak);
@@ -228,29 +229,40 @@ export function analyzeMultitone(samples: Float32Array, plan: MultitonePlan): Mu
   const ratio = estimateClock(samples, amplitudes, plan.frequencies, rate);
   if (ratio === null) return failed('Could not match the multitone clock. Check output route, level and cable.', peak);
   const angles = plan.frequencies.map(frequency => 2 * Math.PI * frequency * ratio / rate);
+  // Taper the joint least-squares fit to suppress leakage from unmodelled
+  // off-frequency signals. Apply the same weights to the data, DC and Gram matrix.
+  const binAngle = 2 * Math.PI / n;
+  const weightSum = n / 2;
+  const weighted = Float64Array.from(samples, (x, i) => x * (.5 - .5 * Math.cos(binAngle * i)));
+  let sum = 0;
+  for (const x of weighted) sum += x;
+  function weightedSum(angle: number): [number, number] {
+    const center = trigSum(angle, n), left = trigSum(angle - binAngle, n), right = trigSum(angle + binAngle, n);
+    return [.5 * center[0] - .25 * (left[0] + right[0]), .5 * center[1] - .25 * (left[1] + right[1])];
+  }
   const means = new Float64Array(width), rhs = new Float64Array(width), gram = new Float64Array(width * width);
   angles.forEach((angle, index) => {
-    const [cSum, sSum] = trigSum(angle, n);
+    const [cSum, sSum] = weightedSum(angle);
     means[index * 2] = cSum; means[index * 2 + 1] = sSum;
     const dc = Math.cos(angle), ds = Math.sin(angle);
     let c = 1, s = 0, xc = 0, xs = 0;
-    for (const value of samples) {
+    for (const value of weighted) {
       xc += value * c; xs += value * s;
       const next = c * dc - s * ds; s = s * dc + c * ds; c = next;
     }
-    rhs[index * 2] = xc - sum * cSum / n; rhs[index * 2 + 1] = xs - sum * sSum / n;
+    rhs[index * 2] = xc - sum * cSum / weightSum; rhs[index * 2 + 1] = xs - sum * sSum / weightSum;
   });
   for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) {
-    const [cd, sd] = trigSum(angles[i] - angles[j], n), [cs, ss] = trigSum(angles[i] + angles[j], n);
+    const [cd, sd] = weightedSum(angles[i] - angles[j]), [cs, ss] = weightedSum(angles[i] + angles[j]);
     gram[(2 * i) * width + 2 * j] = (cd + cs) / 2;
     gram[(2 * i + 1) * width + 2 * j + 1] = (cd - cs) / 2;
     gram[(2 * i) * width + 2 * j + 1] = (ss - sd) / 2;
     gram[(2 * i + 1) * width + 2 * j] = (ss + sd) / 2;
   }
-  for (let i = 0; i < width; i++) for (let j = 0; j < width; j++) gram[i * width + j] -= means[i] * means[j] / n;
+  for (let i = 0; i < width; i++) for (let j = 0; j < width; j++) gram[i * width + j] -= means[i] * means[j] / weightSum;
   const coefficients = solve(gram, rhs);
-  let dc = sum / n, explainedPower = 0;
-  for (let i = 0; i < width; i++) { dc -= coefficients[i] * means[i] / n; explainedPower += coefficients[i] * rhs[i] / n; }
+  let dc = sum / weightSum;
+  for (let i = 0; i < width; i++) dc -= coefficients[i] * means[i] / weightSum;
   const residual = Float64Array.from(samples, value => value - dc);
   angles.forEach((angle, index) => {
     const stepC = Math.cos(angle), stepS = Math.sin(angle);
@@ -261,8 +273,11 @@ export function analyzeMultitone(samples: Float32Array, plan: MultitonePlan): Mu
       const next = c * stepC - s * stepS; s = s * stepC + c * stepS; c = next;
     }
   });
-  let residualPower = 0;
-  for (const value of residual) residualPower += value * value / n;
+  let residualPower = 0, explainedPower = 0;
+  for (let i = 0; i < n; i++) {
+    residualPower += residual[i] ** 2 / n;
+    explainedPower += (samples[i] - dc - residual[i]) ** 2 / n;
+  }
   const noise = spectrum(residual);
   const rows: MultitoneRow[] = plan.frequencies.map((frequencyHz, index) => {
     const amplitude = Math.hypot(coefficients[index * 2], coefficients[index * 2 + 1]);

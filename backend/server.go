@@ -34,6 +34,13 @@ func apiError(w http.ResponseWriter, status int, message string) {
 }
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
+	control := newControlHub()
+	mux.HandleFunc("GET /ws/control", control.serve)
+	library := &measurementLibrary{path: filepath.Join(filepath.Dir(a.configPath), "measurements.json")}
+	mux.HandleFunc("GET /api/measurements", library.serve)
+	mux.HandleFunc("POST /api/measurements/import", library.serve)
+	mux.HandleFunc("PUT /api/measurements/{id}", library.serve)
+	mux.HandleFunc("DELETE /api/measurements/{id}", library.serve)
 	mux.HandleFunc("GET /api/ports", func(w http.ResponseWriter, r *http.Request) {
 		ports, err := a.manager.driver.Ports()
 		if err != nil {
@@ -61,7 +68,8 @@ func (a *API) Handler() http.Handler {
 			w.Header().Add("Vary", "Access-Control-Request-Method")
 			w.Header().Add("Vary", "Access-Control-Request-Headers")
 			method := r.Header.Get("Access-Control-Request-Method")
-			if method != http.MethodGet && !(method == http.MethodPut && r.URL.Path == "/api/config") {
+			libraryWrite := strings.HasPrefix(r.URL.Path, "/api/measurements/") && (method == "PUT" || method == "DELETE" || method == "POST")
+			if method != http.MethodGet && !(method == http.MethodPut && r.URL.Path == "/api/config") && !libraryWrite {
 				apiError(w, http.StatusMethodNotAllowed, "Unsupported preflight method")
 				return
 			}
@@ -71,7 +79,7 @@ func (a *API) Handler() http.Handler {
 					return
 				}
 			}
-			w.Header().Set("Access-Control-Allow-Methods", "GET, PUT")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, PUT, POST, DELETE")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 			w.WriteHeader(http.StatusNoContent)
 			return

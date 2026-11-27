@@ -1,10 +1,11 @@
+import {MeasurementStatus,StatusMessage} from './StatusMessage';
 import { Select } from './Select';
 import { NumberEditor } from "./NumberEditor";
 import { ResponsePlot } from "./ResponsePlot";
 import "./response.css";
 import { useMemo } from 'react';
 import { ResponseLibrary, useResponseLibrary } from './ResponseTraceLibrary';
-import { snapshotResponse, traceColors } from './responseLibrary';
+import { responseId, snapshotResponse, traceColors } from './responseLibrary';
 
 export interface ResponseSettings {
   startHz: number;
@@ -40,6 +41,7 @@ export interface ResponsePanelProps {
   onStart: () => void;
   onStop: () => void;
   canStart: boolean;
+  outputAccessReady?: boolean;
   outputReady: boolean;
   onSetupOutput: () => void;
   outputLabel: string;
@@ -58,9 +60,9 @@ const frequency = (hz: number) => hz >= 1000
 export function ResponsePanel({
   view, onViewChange, mode, onModeChange, captureProgress = 0, captureTotal = 0, detail,
   settings, updateSettings, active, phase, progress, total, currentHz,
-  result, error, onStart, onStop, canStart, outputReady, onSetupOutput, outputLabel, resultLabel, resultStartHz, resultEndHz,
+  result, error, onStart, onStop, canStart, outputReady, outputAccessReady=false, onSetupOutput, outputLabel, resultLabel, resultStartHz, resultEndHz,
 }: ResponsePanelProps) {
-  const { library, commit, storageError } = useResponseLibrary();
+  const { library, commit, storageError, busy, loaded, legacyCount, importExisting, importNote } = useResponseLibrary();
   const traces = useMemo(() => [
     ...library.traces.filter(trace => trace.visible),
     ...(library.showCurrent && result.length ? [{ id: 'current', name: 'Current', color: '#59d6b3', rows: result,
@@ -94,11 +96,10 @@ export function ResponsePanel({
         <button className={`button small ${active ? "stop-button" : "primary"}`}
           disabled={!active && outputReady && (!canStart || Boolean(rangeError))}
           onClick={active ? onStop : !outputReady ? onSetupOutput : onStart} data-testid="response-toggle">
-          {active ? "Stop measurement" : !outputReady ? 'Set up output' : mode === 'multitone' ? 'Measure multitone' : "Start sweep"}
+          {active ? "Stop measurement" : !outputReady ? outputAccessReady?'Choose output':'Setup output' : mode === 'multitone' ? 'Measure multitone' : "Start sweep"}
         </button>
       </div>
 
-      {!active && !outputReady && <p className="output-setup-hint">Select the output connected to the PCM1808 before measuring. Set up output to grant device access and choose it.</p>}
       <div className="response-settings">
         <label className="response-field response-method"><span>Method</span>
           <Select aria-label="Method" value={mode} disabled={active} onValueChange={value => onModeChange(value as 'sweep' | 'multitone')}
@@ -129,17 +130,12 @@ export function ResponsePanel({
         </div>
       </div>
 
-      {mode === 'multitone' && <p className="response-view-note">All tones play together; level limits their combined peak. Frequencies snap to whole Hz; close tones may merge. More bass points require a longer capture.</p>}
-
-      {rangeError && <p className="response-error">{rangeError}</p>}
-      {error && <p className="response-error" role="alert">{error}</p>}
-      <div className="response-status" role="status" aria-live="polite">
-        <span className={active ? "response-running" : ""}>{phase || "Ready"}</span>
-        <span className="response-progress">{capturing && active
-          ? `${captureProgress.toFixed(2)} / ${captureTotal.toFixed(2)} s · ${total} tones`
-          : `${completed} / ${total || settings.points} points`}{currentHz !== null && Number.isFinite(currentHz) ? ` · ${frequency(currentHz)}` : ""}</span>
-      </div>
-      {detail && <p className="response-view-note">{detail}</p>}
+      <MeasurementStatus phase={phase||'Ready'} active={active} error={Boolean(error||rangeError)}
+        message={error||rangeError||(!outputReady?(outputAccessReady?'Choose Playback output in Test signal to continue.':'Select the output connected to the ADC. Use Setup output to grant access.'):detail)||(mode==='multitone'
+          ?'All tones play together; combined peak is limited. More bass points require longer capture.'
+          :'Stepped sine measurement · reference at 1 kHz · captured points appear as they are measured.')}
+        progress={<>{capturing&&active?`${captureProgress.toFixed(2)} / ${captureTotal.toFixed(2)} s · ${total} tones`:`${completed} / ${total||settings.points} points`}
+          {currentHz!==null&&Number.isFinite(currentHz)?` · ${frequency(currentHz)}`:''}</>}/>
       <div className="response-progress-track" role="progressbar" aria-label={capturing ? 'Multitone capture progress' : 'Sweep progress'}
         aria-valuemin={0} aria-valuemax={progressMax} aria-valuenow={progressValue}>
         <div style={{ width: `${progressValue / progressMax * 100}%` }} />
@@ -160,13 +156,18 @@ export function ResponsePanel({
         <span>{last ? `Current: ${frequency(last.frequencyHz)} · ${last.levelDbFS.toFixed(2)} dBFS captured` : "Frequency / Hz · logarithmic"}</span>
       </div>
       {view === 'bass' && <p className="response-view-note">Bass zoom · automatic dB scale · same measured data. Increase Points for a denser sweep; zoom adds no measurements.</p>}
-      {resultLabel && result.length > 0 && <p className="response-result-label">Recorded: {resultLabel}</p>}
-      <ResponseLibrary library={library} commit={commit} storageError={storageError} canSave={!active && valid.length > 0}
+      <StatusMessage text={resultLabel&&result.length?`Recorded: ${resultLabel}`:'No measurement recorded yet.'}/>
+      <ResponseLibrary library={library} commit={commit} storageError={storageError} canSave={loaded && !active && valid.length > 0}
+        busy={busy} legacyCount={legacyCount} importExisting={importExisting} importNote={importNote}
         onSave={name => {
           const savedAt = new Date().toISOString();
           const color = traceColors.find(candidate => !library.traces.some(trace => trace.color === candidate))
             ?? traceColors[library.traces.length % traceColors.length];
-          const trace = snapshotResponse({ id: crypto.randomUUID(), name: name.trim() || `${resultLabel?.split(' · ')[1] || 'Measurement'} · ${new Date(savedAt).toLocaleTimeString()}`,
+          const date = new Date(savedAt);
+          const pad = (n:number)=>String(n).padStart(2,'0');
+          const timestamp = `${date.getFullYear()}/${pad(date.getMonth()+1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+          const prefix = (name.trim() || resultLabel?.split(' · ')[1] || 'Measurement').slice(0,138);
+          const trace = snapshotResponse({ id: responseId(library.traces.map(trace=>trace.id)), name: `${prefix} · ${timestamp}`,
             color, savedAt, rows: result, startHz: resultStartHz ?? settings.startHz, endHz: resultEndHz ?? settings.endHz,
             recorded: resultLabel ?? '', detail: detail ?? '', phase, progress, total });
           return commit({ ...library, traces: [...library.traces, trace] });

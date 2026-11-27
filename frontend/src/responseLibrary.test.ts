@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decodeResponseLibrary, emptyLibrary, snapshotResponse } from './responseLibrary';
+import { decodeResponseLibrary, emptyLibrary, responseId, snapshotResponse } from './responseLibrary';
 
 const measurement = () => snapshotResponse({ id: 'one', name: 'DX1 · slow filter', color: '#7eb9f2',
   savedAt: '2026-11-10T12:00:00.000Z', startHz: 20, endHz: 20000,
@@ -36,4 +36,19 @@ test('malformed libraries fail explicitly instead of silently losing saved measu
   trace.rows[0].responseDb = Infinity;
   trace.rows[0].frequencyHz = -1;
   assert.throws(() => decodeResponseLibrary(JSON.stringify({ traces: [trace], showCurrent: true })));
+});
+
+test('HTTP LAN measurement saves work without randomUUID and survive reload', () => {
+  const source = { getRandomValues: (bytes: Uint8Array) => { bytes.fill(42); return bytes; } };
+  const first = {...measurement(),id:responseId([],source)};
+  const second = {...measurement(),id:responseId([first.id],source)};
+  assert.notEqual(first.id,second.id);
+  const library = { traces:[first,second], showCurrent:true };
+  assert.deepEqual(decodeResponseLibrary(JSON.stringify(library)),library);
+});
+test('record IDs also work with missing or failing crypto capabilities', () => {
+  assert.equal(responseId([],{randomUUID:()=>'native-id'}),'native-id');
+  const first = responseId([],{}), second = responseId([first],{});
+  assert.notEqual(first,second);
+  assert.ok(responseId([], {randomUUID:()=>{throw new Error('Unavailable');}}));
 });

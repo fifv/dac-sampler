@@ -73,6 +73,31 @@ when the bounded queue drops a new block. The overrun counter also increments on
 acquisition recovery, where the number of physical samples missed is unknown.
 Resetting the MCU resets counters; CDC reconnect creates a fresh bridge session.
 
+## Porting a different ADC
+
+Expose a USB CDC serial port and stream the header and payload above as soon
+as the host opens it. Keep debug text on a separate interface. ADC register
+setup, clocking, DMA, channel ordering and conversion to signed PCM belong in
+the new firmware. The original board's USB IDs, DMA block size and I2S slot
+layout are independent of the packet format.
+
+For example, a mono 16-bit ADC running at 44.1 kHz can send format 2,
+channels 1, sample rate 44100. Convert offset-binary samples to signed values
+first if needed, then multiply each signed 16-bit value by 65536 and serialize
+as little-endian int32. This maps ADC zero to digital zero and the negative
+rail to −1 in the analyzer. Report the capture rate and frame count for the
+actual ADC configuration. Advance the first-frame index by frames per packet,
+including across any dropped blocks.
+
+For a bring-up check, select **Device input**, apply a known in-range sine
+to the ADC and check the reported rate, channel count and dominant frequency.
+Inspect the CDC capture counters for gaps and overruns. Size the USB link for
+the payload rate (sample rate × channels × bytes per sample) plus headers.
+Channel separation requires stereo. Multitone currently supports playback
+and capture rates up to 96 kHz even though the stream decoder accepts up to
+192 kHz. Choose measurement frequencies within the playback and capture
+bandwidth. Voltage calibration depends on the new analog input stage.
+
 ## Scope
 
 Demo samples originate explicitly in the browser and exercise the analyzer.

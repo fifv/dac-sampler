@@ -1,5 +1,5 @@
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import './select.css';
 
@@ -7,10 +7,13 @@ type Option = { value: string | number; children: ReactNode; disabled?: boolean 
 type Props = {
   value: string | number; onValueChange: (value: string) => void; children: ReactNode;
   disabled?: boolean; title?: string; 'aria-label': string; 'data-testid'?: string;
+  triggerRef?:RefObject<HTMLButtonElement|null>;
+  renderOption?: (value: string, label: ReactNode, location: 'trigger' | 'menu') => ReactNode;
+  optionAction?: (value: string) => {label: string; run: () => void} | undefined;
 };
 
 /** Shared dropdown: click, keyboard, or press the trigger and slide to an option. */
-export function Select({ value, onValueChange, children, disabled, title, ...aria }: Props) {
+export function Select({ value, onValueChange, children, disabled, title, triggerRef, renderOption, optionAction, ...aria }: Props) {
   const options = Children.toArray(children).filter(isValidElement<Option>).map(child => child.props);
   const selected = options.findIndex(option => String(option.value) === String(value));
   const [open, setOpen] = useState(false);
@@ -34,6 +37,7 @@ export function Select({ value, onValueChange, children, disabled, title, ...ari
   };
 
   useEffect(() => { if (disabled) close(); }, [disabled]);
+  useEffect(()=>{if(open)setActive(index=>Math.min(index,options.length-1));},[open,options.length]);
   useLayoutEffect(() => {
     if (!open || !trigger.current) return;
     const rect = trigger.current.getBoundingClientRect();
@@ -107,6 +111,9 @@ export function Select({ value, onValueChange, children, disabled, title, ...ari
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       if (open) choose(active); else show();
+    } else if (event.key === 'Delete' && open) {
+      const action=options[active]&&optionAction?.(String(options[active].value));
+      if(action){event.preventDefault();gesture.current=null;action.run();}
     } else if (event.key === 'Escape') {
       event.preventDefault(); close();
     } else if (event.key === 'Tab') close();
@@ -122,7 +129,7 @@ export function Select({ value, onValueChange, children, disabled, title, ...ari
   };
 
   return <span className="custom-select">
-    <button {...aria} ref={trigger} type="button" className="select-trigger" role="combobox"
+    <button {...aria} ref={node=>{trigger.current=node;if(triggerRef)triggerRef.current=node;}} type="button" className="select-trigger" role="combobox"
       aria-expanded={open} aria-haspopup="listbox" aria-controls={open ? id : undefined}
       aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined}
       disabled={disabled} title={title} onKeyDown={keyDown}
@@ -135,7 +142,7 @@ export function Select({ value, onValueChange, children, disabled, title, ...ari
         show();
       }}
       onClick={event => { if (event.detail === 0) { if (open) close(); else show(); } }}>
-      <span className="select-value">{options[selected]?.children ?? 'Choose…'}</span>
+      <span className="select-value">{options[selected] ? (renderOption?.(String(options[selected].value), options[selected].children, 'trigger') ?? options[selected].children) : 'Choose…'}</span>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d={open ? 'm4 10 4-4 4 4' : 'm4 6 4 4 4-4'} /></svg>
     </button>
     {open && createPortal(<div ref={menu} id={id} role="listbox" aria-label={aria['aria-label']}
@@ -144,12 +151,16 @@ export function Select({ value, onValueChange, children, disabled, title, ...ari
         event.preventDefault();
         gesture.current = { x: event.clientX, y: event.clientY, moved: true };
       }}>
-      {options.map((option, index) => <div key={String(option.value)} id={`${id}-${index}`} role="option"
+      {options.map((option, index) => {const action=optionAction?.(String(option.value));return <div className="select-option-row" key={String(option.value)} role="presentation"><div id={`${id}-${index}`} role="option"
         aria-selected={index === selected} aria-disabled={option.disabled || undefined} data-option-index={index}
         className={`select-option${index === active ? ' highlighted' : ''}${index === selected ? ' selected' : ''}`}
         onClick={event => { event.preventDefault(); choose(index); }}>
-        <span>{option.children}</span><svg viewBox="0 0 16 16" aria-hidden="true" style={{ visibility: index === selected ? 'visible' : 'hidden' }}><path d="m3 8 3 3 7-7" /></svg>
-      </div>)}
+        <span>{renderOption?.(String(option.value), option.children, 'menu') ?? option.children}</span>
+      </div>{action&&<button type="button" className="select-option-action" aria-label={action.label} title={`${action.label} · Delete key`}
+        onPointerDown={event=>{event.stopPropagation();gesture.current=null;}}
+        onClick={event=>{event.stopPropagation();action.run();trigger.current?.focus({preventScroll:true});}}>
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6.5v5M9.5 6.5v5"/></svg>
+      </button>}</div>;})}
     </div>, trigger.current?.closest('dialog') ?? document.body)}
   </span>;
 }

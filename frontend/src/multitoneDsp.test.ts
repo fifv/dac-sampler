@@ -81,7 +81,7 @@ test('known lowpass response is recovered with different playback/capture rates'
 
 test('dense multitone resolves close bass tones and remains bounded', () => {
   const plan = createMultitonePlan({ ...defaults, points: 101 }, 48000, 48000);
-  assert.equal(plan.captureFrames, 262144);
+  assert.equal(plan.captureFrames, 524288);
   const gain = (f: number) => f < 100 ? .4 + .3 * Math.cos(f / 7) : 1;
   const result = analyzeMultitone(capture(plan, { drift: -.0037, gain, noise: .00001 }), plan);
   assert.ok(result.valid, result.reason);
@@ -105,6 +105,20 @@ test('silence, clipping, missing tones, noise-only captures and out-of-range clo
   const noise = analyzeMultitone(capture(plan, { amplitude: 0, noise: .01 }), plan);
   assert.equal(noise.valid, false);
   assert.equal(analyzeMultitone(capture(plan, { drift: .008 }), plan).valid, false);
+});
+
+test('bass repeatability with a nearby asynchronous interference tone', () => {
+  const plan = createMultitonePlan({...defaults,points:100},48000,48000);
+  const neighbor = plan.frequencies.reduce((best,f)=>Math.abs(f-50)<Math.abs(best-50)?f:best,20);
+  for (const phase of [0,1.9,3.8]) {
+    const samples=capture(plan,{offset:phase,noise:.0001});
+    for(let i=0;i<samples.length;i++)
+      samples[i] += .002*Math.sin(2*Math.PI*(neighbor+.72)*i/plan.captureRate+phase);
+    const result=analyzeMultitone(samples,plan);
+    assert.ok(result.valid,result.reason);
+    const error=Math.max(...result.rows.filter(r=>r.frequencyHz<=200).map(r=>Math.abs(r.responseDb!)));
+    assert.ok(error<.025,`Bass error ${error} dB at phase ${phase}`);
+  }
 });
 
 test('analysis does not depend on transferred waveform, and invalid plans are rejected', () => {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { AudioGenerator, demoSamples } from './audio.ts';
 import type { GeneratorSettings } from './audio.ts';
 import { committedNumber } from './numeric.ts';
+import { restoreMultiSine, sineTone } from './multiSine';
 
 class Parameter {
   value = 0;
@@ -23,6 +24,8 @@ class Gain extends Node { gain = new Parameter(); }
 class Oscillator extends Node {
   frequency = new Parameter(); type = 'sine'; started = false; stopped: number[] = [];
   onended: (() => void) | null = null;
+  periodicWave: unknown = null;
+  setPeriodicWave(wave: unknown) { this.periodicWave = wave; }
   start() { this.started = true; }
   stop(at = 0) { this.stopped.push(at); }
 }
@@ -55,6 +58,7 @@ class Context extends EventTarget {
   createGain() { const gain = new Gain(); this.gains.push(gain); return gain; }
   createOscillator() { const oscillator = new Oscillator(); this.oscillators.push(oscillator); return oscillator; }
   createBufferSource() { const source = new BufferSource(); this.buffers.push(source); return source; }
+  createPeriodicWave(real: Float32Array, imaginary: Float32Array, options: unknown) { return {real,imaginary,options}; }
   createBuffer(_channels: number, length: number) { return { getChannelData: () => new Float32Array(length) }; }
 }
 Object.defineProperty(globalThis, 'AudioContext', { value: Context, configurable: true });
@@ -68,6 +72,69 @@ test('construction and preference updates do not start audio', () => {
   const engine = new AudioGenerator(); engine.update(settings);
   assert.equal(Context.all.length, before);
   assert.equal(engine.state, 'closed');
+});
+
+test('a real audio suspension stops output, while intentional stop does not report interruption',async()=>{
+ const engine=new AudioGenerator();const errors:string[]=[];engine.onRouteLost=message=>errors.push(message);
+ await engine.start(settings,headphones);const context=Context.all.at(-1)!;
+ context.state='suspended';context.dispatchEvent(new Event('statechange'));
+ assert.equal(engine.state,'closed');assert.equal(errors.length,1);assert.match(errors[0],/interrupted or suspended/);
+ await engine.start(settings,headphones);const next=Context.all.at(-1)!;
+ await engine.stop(true);next.dispatchEvent(new Event('statechange'));
+ assert.equal(errors.length,1);
+});
+
+test('multi-sine edits preserve running oscillators, bound channels and replace only a changed phase', async () => {
+  const engine = new AudioGenerator(), multiSine = restoreMultiSine({});
+  multiSine.tones = [{...sineTone(123.45),channel:'left'}, {...sineTone(987.65),channel:'right'}];
+  const state: GeneratorSettings = {...settings,wave:'multi-sine',multiSine};
+  await engine.start(state,headphones);
+  const context = Context.all.at(-1)!;
+  assert.equal(context.oscillators.length,2);
+  assert.equal(context.oscillators[0].frequency.value,123.45);
+  const left = context.oscillators[0].connections[0].node as Gain;
+  const right = context.oscillators[0].connections[1].node as Gain;
+  assert.equal(left.gain.value,1); assert.equal(right.gain.value,0);
+  const master = left.connections[0].node as Gain;
+  assert.equal(master.gain.value,10**(settings.level/20));
+  multiSine.tones[0] = {...multiSine.tones[0],frequency:234.56,levelDb:-6,channel:'both'};
+  engine.update(state);
+  assert.equal(context.oscillators.length,2);
+  assert.equal(context.oscillators[0].frequency.value,234.56);
+  assert.equal(left.gain.value,right.gain.value);
+  assert.ok(left.gain.value<.5);
+  engine.update({...state,muted:true}); assert.equal(master.gain.value,0);
+  multiSine.tones[0] = {...multiSine.tones[0],phase:90};
+  engine.update(state);
+  assert.equal(context.oscillators.length,3);
+  assert.equal(context.oscillators[0].stopped.length,1);
+  const wave = context.oscillators[2].periodicWave as {real:Float32Array;imaginary:Float32Array};
+  assert.equal(wave.real[1],1); assert.ok(Math.abs(wave.imaginary[1])<1e-6);
+  multiSine.tones = []; engine.update(state);
+  assert.ok(context.oscillators[1].stopped.length>0);
+  await engine.stop(true); assert.equal(context.state,'closed'); assert.equal(master.connected,false);
+});
+
+test('switching multi-sine back to a single tone uses the current master level', async () => {
+  const engine = new AudioGenerator();
+  await engine.start({...settings,level:-6},headphones);
+  const context = Context.all.at(-1)!;
+  engine.update({...settings,wave:'multi-sine',level:-30,multiSine:restoreMultiSine({})});
+  assert.equal(context.gains[0].gain.value,10**(-30/20));
+  engine.update({...settings,level:-30});
+  assert.equal(context.gains[0].gain.value,10**(-30/20));
+  await engine.stop(true);
+});
+
+test('multi-sine rejects an unplayable frequency and closes the silent context', async () => {
+  class LowRateContext extends Context { constructor() { super(); this.sampleRate = 8000; } }
+  Object.defineProperty(globalThis, 'AudioContext', {value:LowRateContext,configurable:true});
+  const engine = new AudioGenerator();
+  try {
+    await assert.rejects(engine.start({...settings,wave:'multi-sine',multiSine:restoreMultiSine({})},headphones),/Nyquist/);
+    assert.equal(Context.all.at(-1)!.state,'closed');
+    assert.equal(Context.all.at(-1)!.oscillators.length,0);
+  } finally { await engine.stop(true); Object.defineProperty(globalThis,'AudioContext',{value:Context,configurable:true}); }
 });
 
 test('browsers without routing play tones and noise on default output without device permission', async () => {

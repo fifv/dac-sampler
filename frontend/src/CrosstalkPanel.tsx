@@ -1,12 +1,14 @@
+import {MeasurementStatus} from './StatusMessage';
 import { Select } from './Select';
 import { useMemo } from 'react';
 import { NumberEditor } from './NumberEditor';
 import { ResponsePlot } from './ResponsePlot';
 import type { CrosstalkSettings, CrosstalkState } from './crosstalkRunner';
 
-export function CrosstalkPanel({ settings, updateSettings, state, canStart, onStart, onStop, outputLabel, outputReady, onSetupOutput }: {
+export function CrosstalkPanel({ settings, updateSettings, state, canStart, onStart, onStop, outputLabel, outputReady, outputAccessReady=false, onSetupOutput }: {
   settings: CrosstalkSettings; updateSettings: (patch: Partial<CrosstalkSettings>) => void;
   state: CrosstalkState; canStart: boolean; onStart: () => void; onStop: () => void; outputLabel: string;
+  outputAccessReady?: boolean;
   outputReady: boolean; onSetupOutput: () => void;
 }) {
   const traces = useMemo(() => (['L → R', 'R → L'] as const).map((direction, i) => ({
@@ -24,8 +26,7 @@ export function CrosstalkPanel({ settings, updateSettings, state, canStart, onSt
     <div className="chart-heading response-heading"><div><h2 id="crosstalk-title">Channel separation / crossfeed</h2>
       <span>Alternating left-only and right-only tones</span></div>
       <button className={`button small ${state.active ? 'stop-button' : 'primary'}`} disabled={!state.active && outputReady && (!canStart || settings.startHz > settings.endHz)}
-        onClick={state.active ? onStop : !outputReady ? onSetupOutput : onStart}>{state.active ? 'Stop separation test' : !outputReady ? 'Set up output' : 'Measure separation'}</button></div>
-    {!state.active && !outputReady && <p className="output-setup-hint">Select the stereo output connected to the PCM1808 before measuring. Set up output to grant device access and choose it.</p>}
+        onClick={state.active ? onStop : !outputReady ? onSetupOutput : onStart}>{state.active ? 'Stop separation test' : !outputReady ? outputAccessReady?'Choose output':'Setup output' : 'Measure separation'}</button></div>
     <div className="response-settings">
       <label className="response-field"><span>Start / Hz</span><NumberEditor testId="crosstalk-start" value={settings.startHz} min={20} max={20000} step={100} fine={1}
         disabled={state.active} onCommit={startHz => updateSettings({ startHz })} /></label>
@@ -42,12 +43,10 @@ export function CrosstalkPanel({ settings, updateSettings, state, canStart, onSt
         <option value={.5}>Quick · ≥0.5 s</option><option value={2}>Standard · ≥2 s</option><option value={8}>Deep · ≥8 s</option></Select></label>
       <div className="response-route"><span>Test-tone output</span><strong title={outputLabel}>{outputLabel || 'Select an output in Generator'}</strong></div>
     </div>
-    <p className="response-view-note">Connect both analog channels to the PCM1808. Equal start/end measures one frequency. Lower leakage means better separation; −60 dB leakage = 60 dB separation.</p>
-    <p className="response-view-note">Phase-sensitive averaging · Hann window · alternating polarity. Longer integration lowers random-noise uncertainty; at least four blocks are captured, plus settling time.</p>
-    {settings.startHz > settings.endHz && <p className="response-error">End frequency must be at least the start frequency.</p>}
-    {state.error && <p className="response-error" role="alert">{state.error}</p>}
-    <div className="response-status" role="status"><span>{state.phase} {state.active && `· ${state.direction} · ${state.currentHz?.toFixed(1) ?? '—'} Hz`}</span>
-      <span className="response-progress">{state.progress} / {state.total} channel readings</span></div>
+    <MeasurementStatus phase={`${state.phase}${state.active?` · ${state.direction}`:''}`} active={state.active}
+      error={Boolean(state.error)||settings.startHz>settings.endHz}
+      message={state.error||(settings.startHz>settings.endHz?'End frequency must be at least the start frequency.':'')||(!outputReady?(outputAccessReady?'Choose the stereo Playback output in Test signal to continue.':'Select the stereo output connected to the ADC. Use Setup output to grant access.'):'Connect both analog inputs. Phase-sensitive averaging with alternating polarity; longer integration lowers random-noise uncertainty.')}
+      progress={<>{state.progress} / {state.total} readings{state.active&&state.currentHz?` · ${state.currentHz.toFixed(1)} Hz`:''}</>}/>
     <div className="response-progress-track"><div style={{ width: `${state.total ? state.progress / state.total * 100 : 0}%` }} /></div>
     <div className="response-view-bar"><span className="axis-label">Crosstalk / dB · leakage relative to driven channel</span>
       <span className="crosstalk-legend"><i style={{ background: '#7eb9f2' }} />L → R <i style={{ background: '#edb86c' }} />R → L</span></div>

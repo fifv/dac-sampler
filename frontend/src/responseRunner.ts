@@ -41,6 +41,7 @@ export class ResponseRunner {
   state: SweepState = { ...idleSweep, rows: [] };
   private settings = defaultSweep;
   private frequencies: number[] = [];
+  private step = 0;
   private orderedFrequencies: number[] = [];
   private rate = 0;
   private window = new Float32Array(0);
@@ -83,10 +84,11 @@ export class ResponseRunner {
       if (settings.startHz >= settings.endHz || settings.startHz > 1000 || settings.endHz < 1000)
         throw new Error('Sweep range must include 1 kHz for normalization');
       this.orderedFrequencies = logSweepFrequencies(settings.startHz, settings.endHz, settings.points, captureRate);
-      // Establish normalization before bass so every measured tone can appear
-      // immediately. Keep the reference exactly once in the measurement plan.
-      this.frequencies = [RESPONSE_REFERENCE_HZ, ...this.orderedFrequencies.filter(f => f !== RESPONSE_REFERENCE_HZ)];
-      this.emit({ total: this.frequencies.length, currentHz: this.frequencies[0] });
+      // Use a provisional reference for the live graph, then replace it in sweep order.
+      this.step = 0;
+      this.frequencies = this.orderedFrequencies[0] === RESPONSE_REFERENCE_HZ
+        ? this.orderedFrequencies : [RESPONSE_REFERENCE_HZ, ...this.orderedFrequencies];
+      this.emit({ total: this.orderedFrequencies.length, currentHz: this.frequencies[0] });
       // Start silent, verify output sample rate, then enable the selected route.
       await this.audio.start(this.tone(true), sinkId);
       if (generation !== this.generation) return;
@@ -100,7 +102,7 @@ export class ResponseRunner {
     }
   }
   private nextStep() {
-    const frequencyHz = this.frequencies[this.state.progress];
+    const frequencyHz = this.frequencies[this.step];
     this.window = new Float32Array(windowSizeForFrequency(frequencyHz, this.rate));
     this.used = 0; this.accepted = []; this.settled = false; this.rejection = '';
     this.stepStarted = this.now();
@@ -143,14 +145,15 @@ export class ResponseRunner {
         this.accepted.shift(); continue;
       }
       const amplitude = this.accepted.reduce((sum, level) => sum + 10 ** (level / 20), 0) / 2;
-      const rows = [...this.state.rows, { frequencyHz: this.state.currentHz!, levelDbFS: 20 * Math.log10(amplitude), responseDb: null }];
+      const existing = this.state.rows.filter(row => row.frequencyHz !== this.state.currentHz);
+      const rows = [...existing, { frequencyHz: this.state.currentHz!, levelDbFS: 20 * Math.log10(amplitude), responseDb: null }];
       const measured = new Set(rows.map(row => row.frequencyHz));
       const normalized = normalizeResponse(rows).map(row => {
         const index = this.orderedFrequencies.indexOf(row.frequencyHz);
         return { ...row, connectToPrevious: index === 0 || measured.has(this.orderedFrequencies[index - 1]) };
       });
       this.emit({ rows: normalized, progress: rows.length });
-      if (rows.length === this.frequencies.length) {
+      if (++this.step === this.frequencies.length) {
         this.finish('Complete', '');
       } else this.nextStep();
       // The remainder of this packet was captured before the frequency change.

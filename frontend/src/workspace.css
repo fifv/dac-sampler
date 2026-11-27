@@ -84,23 +84,28 @@
 .split-workbench .live-monitor .plot canvas { position: absolute; inset: 0; }
 .split-workbench .live-monitor .chart-caption { flex: 0 0 21px; min-height: 21px; height: auto; padding: 3px 7px; font-size: 8px; gap: 3px; }
 .trace-legend { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.monitor-resizer { flex: 0 0 12px; margin: -6px 0; display: flex; align-items: center; justify-content: center; cursor: row-resize; touch-action: none; border-radius: 3px; }
+.monitor-resizer span { width: 38px; height: 3px; background: #455d6d; border-radius: 2px; }
+.monitor-resizer:hover, .monitor-resizer:active { background: #23333e; }
+.monitor-resizer:hover span { background: #8eb0c6; }
+.monitor-resizer:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--blue); }
 .split-workbench .generator-panel { flex: 0 0 auto; height: auto; min-height: 0; overflow: visible; border: 1px solid var(--card-border); border-radius: 5px; background: var(--card-surface); padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 7px 9px; }
 .split-workbench .generator-panel .panel-heading { grid-column: 1 / -1; }
 .split-workbench .generator-panel .eyebrow, .split-workbench .generator-panel .panel-description { display: none; }
 .split-workbench .generator-panel h2 { font-size: 13px; }
-.split-workbench .generator-panel .wave-picker { grid-column: 1 / -1; margin: 0; }
-.split-workbench .generator-panel .wave-picker button { padding: 3px 5px; flex-direction: row; gap: 5px; min-height: 27px; }
-.split-workbench .generator-panel .wave-picker svg { width: 18px; height: 18px; }
+.split-workbench .generator-panel .wave-picker { grid-column: 1 / -1; margin: 0; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.split-workbench .generator-panel .wave-picker button { padding: 3px; flex-direction: row; gap: 3px; min-height: 27px; min-width: 0; }
+.split-workbench .generator-panel .wave-picker svg { width: 14px; height: 18px; flex-shrink: 0; }
 .generator-channel-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 10px; color: #91a5b5; }
 .generator-channel-row .segmented button { min-height: 27px; }
-.split-workbench .frequency-slider { flex: 1 0 100%; width: 100%; min-width: 0; height: 18px; margin: 0; }
+.split-workbench .frequency-slider { flex: 1 0 100%; width: 100%; min-width: 0; height: 24px; margin: 0; }
 .split-workbench .generator-controls { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 0; gap: 4px 10px; align-items: center; }
 .split-workbench .generator-field { font-size: 10px; gap: 5px; }
 .split-workbench .generator-field .unit-input { width: 105px; max-width: 65%; height: 27px; }
 .split-workbench .generator-field input { height: 25px; }
 .split-workbench .generator-controls .level-field { grid-column: 1; grid-row: 1; margin: 0; }
 .split-workbench .preset-frequencies { margin: 0; justify-content: flex-end; }
-.split-workbench .level-slider { grid-column: 2; grid-row: 1; margin: 0; height: 18px; }
+.split-workbench .level-slider { grid-column: 2; grid-row: 1; margin: 0; height: 24px; }
 .split-workbench .range-labels { display: none; }
 .generator-mode-controls { grid-column: 1 / -1; display: grid; min-width: 0; }
 /* Both modes size the same grid cell, including when their controls wrap.
@@ -148,4 +153,40 @@
   .split-workbench .brand-subtitle, .split-workbench .brand-divider, .split-workbench .prototype { display: none; }
   .split-workbench .brand { gap: 6px; }
   .header-connection .cdc-port { display: none; }
+}
+
+/* Compact generator: routing, waveform/channel, then two inline adjustment rows. */
+.split-workbench .generator-panel { gap: 6px 8px; container-type: inline-size; }
+.split-workbench .generator-panel .panel-heading { min-height: 28px; }
+.split-workbench .generator-panel .panel-heading .output-buttons { display: flex; align-self: center; }
+.split-workbench .generator-panel .output-button { min-width: 106px; justify-content: center; }
+.split-workbench .playback-target>.status-message { height: 22px; min-height: 22px; }
+.split-workbench .playback-target .status-message-trigger { height: 22px; }
+.generator-shape-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.split-workbench .generator-shape-row .wave-picker { flex: 1 0 430px; }
+.split-workbench .generator-shape-row .wave-picker button span { white-space: nowrap; }
+.split-workbench .generator-channel-row { flex: 0 0 auto; gap: 6px; }
+.split-workbench .generator-channel-row .segmented button { min-width: 28px; padding: 0 7px; }
+.split-workbench .generator-mode-controls>.tone-controls { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 8px; align-items: center; }
+.split-workbench .generator-controls { grid-template-columns: 170px minmax(0, 1fr); gap: 8px; }
+.split-workbench .generator-field { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; }
+.split-workbench .generator-field .unit-input { width: 100%; max-width: none; min-width: 0; }
+.split-workbench .generator-controls .level-field { grid-column: 1; grid-row: 1; }
+.split-workbench .generator-controls .level-slider { grid-column: 2; grid-row: 1; }
+.split-workbench .frequency-slider { width: 100%; margin: 0; }
+.split-workbench .frequency-input { padding-right: 0; }
+.split-workbench .frequency-input>.custom-select { flex: 0 0 24px; min-width: 24px; }
+.split-workbench .frequency-input .select-trigger { height: 25px; min-height: 25px; padding: 0 4px; border: 0; border-left: 1px solid var(--border); border-radius: 0 3px 3px 0; background: transparent; }
+.split-workbench .frequency-input .select-trigger:focus { outline: none; box-shadow: none; }
+.frequency-input .select-value { display: none; }
+.split-workbench .generator-mode-controls>.noise-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.split-workbench .noise-controls .generator-field { grid-template-columns: auto minmax(0, 1fr); gap: 4px; }
+.split-workbench .noise-controls .unit-input { width: 100%; min-width: 0; }
+@container (max-width: 580px) {
+  .split-workbench .generator-shape-row .wave-picker { flex-basis: 100%; }
+}
+@container (max-width: 370px) {
+  .split-workbench .generator-panel .wave-picker button { flex-direction: column; gap: 2px; min-height: 37px; }
+  .split-workbench .generator-mode-controls>.tone-controls, .split-workbench .generator-controls { grid-template-columns: 157px minmax(0, 1fr); }
+  .split-workbench .noise-controls input { padding: 0 3px; font-size: 11px; }
 }

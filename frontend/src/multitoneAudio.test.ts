@@ -68,6 +68,14 @@ class Context extends EventTarget {
   }
 }
 Object.defineProperty(globalThis, 'AudioContext', { value: Context, configurable: true });
+
+test('multitone stops on an actual audio interruption',async()=>{
+ const audio=new MultitoneAudio();const errors:string[]=[];audio.onRouteLost=message=>errors.push(message);
+ await audio.prepare('explicit-headphones');const context=Context.all.at(-1)!;
+ context.state='interrupted';context.dispatchEvent(new Event('statechange'));
+ assert.equal(context.state,'closed');assert.match(errors[0],/interrupted or suspended/);
+ assert.throws(()=>audio.play(new Float32Array(10),-24),/Prepare/);
+});
 afterEach(() => {
   Context.delayedRoute = false; Context.delayedResume = false;
   Context.routeError = null; Context.routeMismatch = false;

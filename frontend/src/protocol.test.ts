@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MAX_PACKET_BYTES, PacketDecoder } from './protocol.ts';
+import { SpectrumStream } from './multirate';
 
 interface PacketOptions {
   format?: 1 | 2;
@@ -76,6 +77,33 @@ test('every packet split point works, including header/magic/sample boundaries',
     assert.equal(decoded[0]!.samples[0]![0], -1);
     assert.equal(decoder.bufferedBytes, 0);
   }
+});
+
+test('a ported 16-bit mono ADC feeds the analyzer at its advertised 44.1 kHz rate', () => {
+  const decoder = new PacketDecoder();
+  const analyzer = new SpectrumStream(0);
+  const rate = 44100;
+  const tone = 1000;
+  const frames = 127;
+  let observedRate = 0;
+  for (let sequence = 0; sequence < 34; sequence++) {
+    const first = sequence * frames;
+    const values = Array.from({ length: frames }, (_, i) =>
+      Math.round(16384 * Math.sin(2 * Math.PI * tone * (first + i) / rate)) * 65536);
+    const bytes = packet({ format: 2, channels: 1, sampleRate: rate, firstSampleIndex: BigInt(first), sequence, values });
+    for (let pos = 0; pos < bytes.length; pos += 64) {
+      for (const decoded of decoder.push(bytes.subarray(pos, pos + 64))) {
+        assert.equal(decoded.samples.length, 1);
+        assert.equal(decoded.discontinuity, false);
+        observedRate = decoded.sampleRate;
+        analyzer.push(decoded.samples[0]!);
+      }
+    }
+  }
+  assert.equal(decoder.stats.packets, 34);
+  const result = analyzer.snapshot(4096, observedRate)!;
+  assert.ok(Math.abs(result.analysis.dominantFrequency! - tone) < 2);
+  assert.ok(Math.abs(Math.max(...result.samples) - .5) < .001);
 });
 
 test('one-byte chunks and multiple packets in one chunk retain continuity', () => {
